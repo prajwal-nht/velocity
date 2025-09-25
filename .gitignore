@@ -1,0 +1,7 @@
+venv/
+.idea
+**__pycache__**
+output/
+logs/
+runs/
+example_data/
