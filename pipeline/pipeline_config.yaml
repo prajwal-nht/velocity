@@ -1,0 +1,13 @@
+max_batch_size: 1        # how many frames to batch for detection
+drop_policy: "drop"      # or "block" => if queue is full, do we drop or block?
+queue_sizes:
+  frame: 30
+  detection: 30
+  reid: 30
+  tracking: 30
+  pose: 30
+  draw: 30
+
+draw_video: true      # do we want to produce an annotated .mp4?
+draw_video_path: "output"
+show_window: false     # do we want to cv2.imshow?

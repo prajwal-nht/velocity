@@ -1,0 +1,20 @@
+# Path to ONNX or TensorRT model
+onnx_model_path: "checkpoints/yolo11s-pose.onnx"
+tensorrt_model_path: "checkpoints/yolo11s-pose.trt"
+
+use_tensorrt: true       # Whether to use the TensorRT engine
+use_gpu: true            # Attempt to use GPU if available
+input_size: [640, 640]   # (height, width) for the detector's input
+
+# NMS and confidence thresholds
+max_nms_iou_threshold: 0.7
+min_confidence_threshold: 0.6
+
+# Minimum bounding box size (width, height)
+min_size: [50, 50]
+
+# If true, keep aspect ratio by letterboxing
+keep_aspect_ratio: false
+
+# Convert BGR to RGB before inference
+to_rgb: true

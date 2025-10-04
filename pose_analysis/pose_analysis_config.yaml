@@ -1,0 +1,131 @@
+squat_model_path: "checkpoints/best_new_squat.onnx"
+shoulder_model_path: "checkpoints/best_new_shoulder.onnx"
+deadlift_model_path: "checkpoints/deadlift_edge.onnx"
+clean_model_path: "checkpoints/new_clean_to_test.onnx"
+
+use_gpu: false
+min_bbox_change: 5   # percent, use 0-100
+post_rep_process: true
+beta: 0.1
+alpha: 0.9
+flat_thresh: 0.0005
+min_history: 3
+min_duration_up: 3
+min_duration_down: 3
+max_invalid_transitions: 2
+pose_size: 51
+
+
+pose_sequence_squat: [ 4, 2 ]
+pose_sequence_shoulder: [ 2, 4 ]
+pose_sequence_deadlift: [ 2, 4 ]
+pose_sequence_clean: [ 2, 4 ]
+
+state_threshold: 3
+memory_window_size: 16
+label_strategy: "middle" # "first" or "last" or "middle"
+
+# Optional: label definitions, if you'd prefer them here
+label_descriptions:
+  -1: "Unknown"
+  0: "Unlabeled"
+  1: "Rest up"
+  2: "Going Up"
+  3: "Rest down"
+  4: "Going Down"
+  5: "Special"
+
+features:
+  - type: angle
+    points: [ 5, 7, 9 ]
+    dimension: 2
+  - type: angle
+    points: [ 6, 8, 10 ]
+    dimension: 2
+  - type: angle
+    points: [ 7, 5, 11 ]
+    dimension: 2
+  - type: angle
+    points: [ 7, 5, 6 ]
+    dimension: 2
+  - type: angle
+    points: [ 8, 6, 10 ]
+    dimension: 2
+  - type: angle
+    points: [ 8, 6, 5 ]
+    dimension: 2
+  - type: angle
+    points: [ 11, 13, 15 ]
+    dimension: 2
+  - type: angle
+    points: [ 12, 14, 16 ]
+    dimension: 2
+  - type: angle
+    points: [ 12, 11, 13 ]
+    dimension: 2
+  - type: angle
+    points: [ 5, 11, 13 ]
+    dimension: 2
+  - type: angle
+    points: [ 11, 12, 14 ]
+    dimension: 2
+  - type: angle
+    points: [ 6, 12, 14 ]
+    dimension: 2
+  - type: distance
+    points: [ 9, 10 ]
+    dimension: 2
+  - type: distance
+    points: [ 13, 14 ]
+    dimension: 2
+  - type: distance
+    points: [ 15, 16 ]
+    dimension: 2
+  - type: distance
+    points: [ 5, 6 ]
+    dimension: 2
+  - type: distance
+    points: [ 11, 12 ]
+    dimension: 2
+  - type: distance
+    points: [ 5, 11 ]
+    dimension: 2
+  - type: distance
+    points: [ 6, 12 ]
+    dimension: 2
+  - type: point_to_line_distance
+    points: [ 5, 6, 12 ]
+    dimension: 2
+  - type: point_to_line_distance
+    points: [ 5, 6, 11 ]
+    dimension: 2
+  - type: point_to_line_distance
+    points: [ 6, 12, 8 ]
+    dimension: 2
+  - type: point_to_line_distance
+    points: [ 5, 11, 7 ]
+    dimension: 2
+  - type: line_distance
+    points: [ 5, 9, 6, 10 ]
+    dimension: 2
+  - type: line_distance
+    points: [ 5, 7, 6, 8 ]
+    dimension: 2
+  - type: line_distance
+    points: [ 12, 14, 11, 13 ]
+    dimension: 2
+  - type: line_distance
+    points: [ 12, 16, 11, 15 ]
+    dimension: 2
+  - type: angle
+    points: [ 11, 5, 6 ]
+    dimension: 2
+  - type: angle
+    points: [ 12, 5, 6 ]
+    dimension: 2
+  - type: point_to_line_distance
+    points: [ 11, 5, 6 ]
+    dimension: 2
+  - type: point_to_line_distance
+    points: [ 12, 5, 6 ]
+    dimension: 2

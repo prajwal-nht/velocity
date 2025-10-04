@@ -1,0 +1,40 @@
+state_dimension: 4
+time_step: 3
+model_type: "XYXY"
+use_reid: true
+use_adaptive_noise: true
+
+new_track_threshold: 0.85
+max_inactive_iou_cost: 0.5
+max_active_iou_cost: 0.62
+loss_max_cost: 0.25
+max_timeout: 40
+max_misses: 7
+min_hits: 1
+
+max_mahalanobis_cost: 0.7
+mahalanobis_weight: 0.3
+graveyard_max_cost: 0.5
+std_weight_position_process: 0.7
+std_weight_velocity_process: 0.35
+std_weight_position_measurement: 0.32
+std_weight_velocity_measurement: 0.65
+
+xyah_position_noise: 1e-2
+xyah_velocity_noise: 1e-5
+max_history: 30
+alpha: 0.9
+graveyard_size: 50
+
+fuse_cost_option: "UNMODIFIED"
+fuse_cost_alpha: 0.5
+
+last_seen_count_threshold: 10
+iou_threshold: 0.75
+use_iou: true
+use_blacklist: false
+min_pose_score: 0.8
+soft_iou_threshold: 0.5
+min_select_size: [100, 100]
+valid_track_timeout: 20
+draw_all_skeleton: true

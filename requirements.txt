@@ -1,0 +1,38 @@
+matplotlib==3.7.5
+numpy==1.23.5
+opencv-python==4.10.0.84
+PyYAML==6.0.2
+Pillow==10.4.0
+scipy==1.10.1
+python-socketio[asyncio]==5.12.1
+uvicorn==0.33.0
+nvidia-pyindex==1.0.9
+
+# The following were not in your pip freeze.
+# Pick versions suitable for your environment or leave unpinned if desired.
+scikit-learn==1.3.0
+tqdm==4.66.1
+pandas
+onnx==1.14.0
+# nvidia-tensorrt
+# pycuda
+# for training
+# scikit-learn tqdm pandas onnx seaborn
+
+# ONNX Runtime for Unit Device
+# If you use this file on your unit device, you might uncomment the following line:
+# --extra-index-url https://aiinfra.pkgs.visualstudio.com/PublicPackages/_packaging/onnxruntime-cuda-12/pypi/simple/
+# onnxruntime-gpu
+# torch
+# ONNX Runtime for Edge Device
+# This line should be commented on the unit device
+# onnxruntime-gpu @ https://nvidia.box.com/shared/static/iizg3ggrtdkqawkmebbfixo7sce6j365.whl
+# because the following worked:
+# wget https://nvidia.box.com/shared/static/iizg3ggrtdkqawkmebbfixo7sce6j365.whl -O onnxruntime_gpu-1.16.0-cp38-cp38-linux_aarch64.whl
+# pip3 install onnxruntime_gpu-1.16.0-cp38-cp38-linux_aarch64.whl
+# pip install https://developer.download.nvidia.com/compute/redist/jp/v511/pytorch/torch-2.0.0+nv23.05-cp38-cp38-linux_aarch64.whl
+# PyTorch for Jetson
+# torch @ https://developer.download.nvidia.com/compute/redist/jp/v511/pytorch/torch-2.0.0+nv23.05-cp38-cp38-linux_aarch64.whl
+
+# Torchvision for Jetson
+# torchvision @ https://developer.download.nvidia.com/compute/redist/jp/v511/pytorch/torchvision-0.15.1+nv23.05-cp38-cp38-linux_aarch64.whl

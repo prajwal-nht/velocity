@@ -1,0 +1,15 @@
+model_path: "checkpoints/osnet_x0_5_dynamic.onnx"
+tensorrt_model_path: "checkpoints/osnet_x0_5.trt"
+use_tensorrt: true       # Whether to use the TensorRT engine
+
+# The input shape (width, height) or (height, width).
+# Typically OSNet uses (W=128, H=256).
+resize_shape: [ 128, 256 ]
+
+keep_aspect_ratio: false
+
+# Normalization params
+mean: [ 0.485, 0.456, 0.406 ]
+std: [ 0.229, 0.224, 0.225 ]
+
+use_gpu: true  # Attempt to use GPU if available
