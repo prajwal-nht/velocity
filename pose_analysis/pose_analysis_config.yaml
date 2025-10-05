@@ -1,7 +1,7 @@
-squat_model_path: "checkpoints/best_new_squat.onnx"
-shoulder_model_path: "checkpoints/best_new_shoulder.onnx"
-deadlift_model_path: "checkpoints/deadlift_edge.onnx"
-clean_model_path: "checkpoints/new_clean_to_test.onnx"
+squat_model_path: "checkpoints/ex_squat.onnx"
+shoulder_model_path: "checkpoints/ex_shoulder.onnx"
+deadlift_model_path: "checkpoints/ex_deadlift.onnx"
+clean_model_path: "checkpoints/ex_clean.onnx"
 
 use_gpu: false
 min_bbox_change: 5   # percent, use 0-100
