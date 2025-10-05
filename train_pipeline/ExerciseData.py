@@ -1,0 +1,425 @@
+import os
+import json
+import pandas as pd
+import numpy as np
+import yaml
+import torch
+from torch.utils.data import Dataset, DataLoader
+from torch.nn.utils.rnn import pad_sequence
+import cv2
+import random
+from scipy.interpolate import interp1d
+from functools import partial
+import logging
+
+# local imports
+from video_handler.video_handler import VideoHandler
+from object_detector.yolo_infer import YoloInfer
+from reid.reid_extractor import ReID
+from tracker.mtracker import Mtracker
+from pose_analysis.pose_analysis_model import PoseAnalysisModel
+from utils.logging_utils import get_logger
+from utils.profiler import Profiler
+
+
+class VideoPosePipeline:
+    """
+    A pipeline that:
+      1) reads video frames (VideoHandler),
+      2) runs YOLO -> detection,
+      3) runs ReID if needed,
+      4) uses Mtracker to get skeleton (17x3),
+      5) returns a skeleton and label for each frame.
+    """
+
+    def __init__(self, logger=None, debug=True):
+        self.logger = logger or get_logger(__name__, log_dir="logs", level=logging.DEBUG if debug else logging.INFO)
+        self.debug = debug
+
+        with Profiler("PipelineInitComponents"):
+            self.vh = VideoHandler(config_path="video_handler/video_config.yaml", debug=debug)
+            self.vh.record_output = False
+            self.vh.use_camera = False
+            self.vh.reset()
+
+            self.detector = YoloInfer(config_path="object_detector/detector_config.yaml")
+            self.reid = ReID(config_path="reid/reid_config.yaml", debug=debug)
+            self.mtracker = Mtracker(config_path="tracker/tracker_config.yaml", debug=debug)
+
+    def run_on_video(self, video_path, csv_path=None):
+        """
+        Reads frames from video_path, obtains (feature_vector, label) per frame.
+        If csv_path is provided, tries to match frames => label.
+
+        Returns:
+            A tuple (all_features, all_labels).
+        """
+        with Profiler("PipelineRunOnVideo"):
+            self.logger.info(f"Running pipeline on video: {video_path}")
+            # switch VideoHandler source
+            self.vh.switch_source(video_path)
+            frame_id = 0
+            all_skeletons, all_labels = [], []
+
+            # read CSV if exists
+            if not csv_path or not os.path.isfile(csv_path):
+                return all_skeletons, all_labels
+
+            labels_df = pd.read_csv(csv_path)
+
+            while True:
+                frame = self.vh.read_frame()
+                if frame is None:
+                    self.logger.debug("No more frames or error reading frame.")
+                    break
+
+                # 1) Detector => list of detection dicts (size=1 if batch=1)
+                det_results = self.detector(frame)
+                det_dict = det_results[0]
+
+                # 2) ReID => extract features if needed (optional)
+                bboxes = det_dict["bbox"]
+                feats = self.reid.extract_features(frame, bboxes)
+
+                # 3) Mtracker => get last_pose from track
+                normalized_bboxes = det_dict["normalize_bbox"]
+                objectness = det_dict["objectness"]
+                keypoints = det_dict["keypoints"]
+
+                # pass to tracker
+                skeleton_17x3 = self.mtracker.track(
+                    frame_id=frame_id,
+                    normalized_bboxes=normalized_bboxes,
+                    objectness=objectness,
+                    features=feats,
+                    keypoints=keypoints
+                )
+
+                # get label if possible
+                label = -1
+                if labels_df is not None:
+                    row = labels_df.loc[labels_df['Frame'] == frame_id]
+                    if not row.empty:
+                        label = max(0, int(row['Tag'].values[0]))
+
+                # increase frame count
+                frame_id += 1
+
+                all_skeletons.append(skeleton_17x3)
+                all_labels.append(label)
+
+        # end while
+        self.vh.release()
+        return np.array(all_skeletons), np.array(all_labels)
+
+
+def process_video(video_path, csv_path, pipeline):
+    """
+    Uses pipeline to get skeleton for each frame, plus label. Then
+    retrieves metadata like frame_width, fps, etc.
+    """
+    pipeline.logger.info(f"[process_video] Processing video={video_path}")
+    with Profiler("ProcessVideo"):
+        skeletons, labels = pipeline.run_on_video(video_path, csv_path)
+        # Retrieve some metadata if needed
+        cap = cv2.VideoCapture(video_path)
+        frame_width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
+        fps = int(cap.get(cv2.CAP_PROP_FPS))
+        cap.release()
+
+    return {
+        "skeletons": skeletons.tolist(),
+        "labels": labels.tolist(),
+        "frame_width": frame_width,
+        "fps": fps
+    }
+
+
+def load_data(data_dir, pipeline):
+    """
+    Creates or loads data_cache.json,
+    calls process_video(...) with the given pipeline for each new video.
+    """
+    data_dict = {}
+    cache_file = os.path.join(data_dir, 'data_cache.json')
+
+    if os.path.isfile(cache_file):
+        with open(cache_file, 'r') as f:
+            data_dict = json.load(f)
+
+    for root, _, files in os.walk(data_dir):
+        for file in files:
+            if file.lower().endswith(('mp4', 'avi', 'mov')):
+                video_path = os.path.join(root, file)
+                csv_path = os.path.splitext(video_path)[0] + '.csv'
+                if not os.path.isfile(csv_path) or video_path in data_dict:
+                    continue
+
+                # process with pipeline
+                data_dict[video_path] = process_video(video_path, csv_path, pipeline)
+                # Save updated cache
+                with open(cache_file, 'w') as f:
+                    json.dump(data_dict, f)
+    return data_dict
+
+
+def load_and_split_cache(data_dir, test_size=0.2, val_size=0.25, pipeline=None):
+    """
+    Instead of pose_model, we use a pipeline that does detection/tracking/pose.
+    """
+    if pipeline is None:
+        raise ValueError("A pipeline must be provided to load_and_split_cache.")
+
+    full_cache = load_data(data_dir, pipeline)
+
+    video_paths = list(full_cache.keys())
+    total_videos = len(video_paths)
+    if total_videos == 0:
+        logger.warning(f"No videos found in {data_dir}.")
+        return {}, {}, {}
+
+    # Calculate split sizes
+    test_split = int(total_videos * test_size)
+    val_split = int((total_videos - test_split) * val_size)
+    train_split = total_videos - test_split - val_split
+
+    random.shuffle(video_paths)
+    train_videos = video_paths[:train_split]
+    val_videos = video_paths[train_split:train_split + val_split]
+    test_videos = video_paths[train_split + val_split:]
+
+    train_cache = {vp: full_cache[vp] for vp in train_videos}
+    val_cache = {vp: full_cache[vp] for vp in val_videos}
+    test_cache = {vp: full_cache[vp] for vp in test_videos}
+
+    return train_cache, val_cache, test_cache
+
+
+class ExerciseData(Dataset):
+    def __init__(self, data_cache, window_size, stride, augmentations=None, is_train=False, logger=None, debug=False):
+        """
+        Initialize the dataset with cached data and optional augmentations.
+        """
+        self.debug = debug
+        self.logger = logger or get_logger(__name__, log_dir="logs", level=logging.DEBUG if debug else logging.INFO)
+
+        self.data_cache = data_cache
+        self.is_train = is_train
+        self.augmentations = augmentations
+        self.window_size = window_size
+        self.stride = stride
+
+        # Create a PoseAnalysisModel to do skeleton->featureVector
+        with Profiler("InitPoseAnalysisModel"):
+            self.pam = PoseAnalysisModel(config_path="pose_analysis/pose_analysis_config.yaml", debug=self.debug)
+
+        self.video_keys = list(self.data_cache.keys())
+        self.video_windows = {}
+        self.video_labels = {}
+
+        self.logger.info(f"[ExerciseData] init: #videos={len(self.video_keys)}")
+        self.preprocess_epoch()
+
+    def preprocess_epoch(self):
+        """
+        Preprocess training data: shuffle videos, create windows, and pad sequences.
+        """
+        with Profiler("ExerciseDataPreprocess"):
+            self.video_windows.clear()
+            self.video_labels.clear()
+
+            max_windows = 0
+            for video_path in self.video_keys:
+                vdata = self.data_cache[video_path]
+                skeletons = np.array(vdata["skeletons"], dtype=np.float32)  # shape (#frames,17,3)
+                labels = np.array(vdata["labels"], dtype=np.int32)
+                frame_width = vdata["frame_width"]
+                fps = vdata["fps"]
+
+                # Apply augmentations only for training
+                if self.is_train and self.augmentations:
+                    probabilities = self.augmentations.get("probabilities",
+                                                           {"original": 0.5, "horizontal_flip": 0.25, "fps": 0.25})
+                    selected_augmentation = \
+                        random.choices(list(probabilities.keys()), weights=probabilities.values(), k=1)[
+                            0]
+                    if selected_augmentation == "horizontal_flip":
+                        skeletons = self._apply_horizontal_flip(skeletons, frame_width)
+                    elif selected_augmentation == "fps":
+                        target_fps = random.choice([5, 10, 15, 20, 25])
+                        skeletons, labels = self._adjust_fps(skeletons, labels, fps, target_fps)
+
+                # Convert skeletons to feature vectors
+                feature_vectors = np.array([self.pam.preprocess(np.array(landmarks)) for landmarks in skeletons],
+                                           dtype=np.float32)  # (#frames, pose_size)
+
+                # Create windows
+                video_windows, video_labels = self.create_windows(feature_vectors, labels, self.window_size,
+                                                                  self.stride)
+                self.video_windows[video_path] = video_windows
+                self.video_labels[video_path] = video_labels
+                max_windows = max(max_windows, len(video_windows))
+
+            # pad to max_windows
+            for video_path in self.video_keys:
+                cur_w = self.video_windows[video_path]  # shape (num_win, w_size, pose_size)
+                cur_l = self.video_labels[video_path]  # shape (num_win, w_size)
+                pad_size = max_windows - len(cur_w)
+                if pad_size > 0:
+                    pose_size = cur_w.shape[2] if len(cur_w) > 0 else 0
+                    self.video_windows[video_path] = np.pad(
+                        cur_w, ((0, pad_size), (0, 0), (0, 0)), 'constant', constant_values=0
+                    )
+                    self.video_labels[video_path] = np.pad(
+                        cur_l, ((0, pad_size), (0, 0)), 'constant', constant_values=-1
+                    )
+
+    def __getitem__(self, index):
+        """
+        Retrieve all windows and labels for a single video.
+        """
+        vid_name = self.video_keys[index]
+        windows = self.video_windows[vid_name]
+        labels = self.video_labels[vid_name]
+
+        # Convert to PyTorch tensors
+        windows_tensor = torch.tensor(windows, dtype=torch.float32)
+        labels_tensor = torch.tensor(labels, dtype=torch.long)
+
+        return windows_tensor, labels_tensor
+
+    def __len__(self):
+        """
+        Return the number of videos available.
+        """
+        return len(self.video_keys)
+
+    @staticmethod
+    def create_windows(X, Y, window_size, stride):
+        """
+                X shape: (#frames, pose_size)
+                Y shape: (#frames,)
+                Return:
+                 windows: shape (num_windows, window_size, pose_size)
+                 labels: shape (num_windows, window_size)
+                """
+        windows, labels = [], []
+        for i in range(0, len(X) - window_size + 1, stride):
+            windows.append(X[i:i + window_size])
+            labels.append(Y[i:i + window_size])
+        return np.array(windows), np.array(labels)
+
+    def _apply_horizontal_flip(self, skeletons, frame_width):
+        flipped_skeletons = []
+        for pose in skeletons:
+            flipped_pose = []
+            for landmark in pose:
+                x, y, confidence = landmark
+                flipped_x = frame_width - x  # Flip x-coordinate
+                flipped_pose.append([flipped_x, y, confidence])
+            flipped_skeletons.append(flipped_pose)
+        return flipped_skeletons
+
+    def _adjust_fps(self, skeletons, labels, original_fps, target_fps):
+        ratio = original_fps / target_fps
+        new_length = int(len(skeletons) / ratio)
+        indices = np.linspace(0, len(skeletons) - 1, new_length).astype(int)
+        adjusted_skeletons = [skeletons[i] for i in indices]
+        adjusted_labels = [labels[i] for i in indices]
+        return adjusted_skeletons, adjusted_labels
+
+
+def create_loaders(data_path, window_size, stride, batch_size, test_size=0.2, val_size=0.25,
+                   config_path: str = "train_pipeline/train_config.yaml", label_strategy="first", debug=True,
+                   logger=None):
+    """
+    Creates a VideoPosePipeline, loads data from 'data_path', splits into train/val/test,
+    and returns DataLoaders.
+    """
+    logger = logger or get_logger(__name__, log_dir="logs", level=logging.DEBUG if debug else logging.INFO)
+    with Profiler("CreateLoaders"):
+        # Create the pipeline
+        pipeline = VideoPosePipeline(logger=logger, debug=debug)
+
+        # Load & split data
+        train_cache, val_cache, test_cache = load_and_split_cache(
+            data_dir=data_path,
+            test_size=test_size,
+            val_size=val_size,
+            pipeline=pipeline
+        )
+
+        if os.path.isfile(config_path):
+            with open(config_path, "r") as f:
+                augmentations = yaml.safe_load(f)
+        else:
+            augmentations = None
+
+        # Initialize datasets
+        train_dataset = ExerciseData(train_cache, window_size, stride,
+                                     augmentations=augmentations, is_train=True,
+                                     logger=logger, debug=debug)
+        val_dataset = ExerciseData(val_cache, window_size, stride,
+                                   augmentations=None, is_train=False,
+                                   logger=logger, debug=debug)
+        test_dataset = ExerciseData(test_cache, window_size, stride,
+                                    augmentations=None, is_train=False,
+                                    logger=logger, debug=debug)
+
+        # Create DataLoaders
+        train_loader = DataLoader(
+            train_dataset,
+            batch_size=batch_size,
+            shuffle=True,
+            collate_fn=partial(lstm_custom_collate_fn, label_strategy=label_strategy)
+        )
+        val_loader = DataLoader(
+            val_dataset,
+            batch_size=batch_size,
+            shuffle=False,
+            collate_fn=partial(lstm_custom_collate_fn, label_strategy=label_strategy)
+        )
+        test_loader = DataLoader(
+            test_dataset,
+            batch_size=batch_size,
+            shuffle=False,
+            collate_fn=partial(lstm_custom_collate_fn, label_strategy=label_strategy)
+        )
+
+    return train_loader, val_loader, test_loader, train_dataset
+
+
+def lstm_custom_collate_fn(batch, label_strategy="first"):
+    """
+    Collate function for LSTM.
+    - 'label_strategy' can be 'first', 'last', or 'middle' to pick the label from each sequence window.
+    """
+    X_batch, Y_batch = zip(*batch)  # Unpack batch into X and Y
+
+    # Pad X_batch
+    X_list = [x.clone().detach().to(dtype=torch.float32) for x in X_batch]
+    X_padded = pad_sequence(X_list, batch_first=True, padding_value=0.0)
+
+    # Y_batch is a list of e.g. (W, window_size).
+    # We'll pick a single label from each time window based on label_strategy.
+    # For now, we assume Y_batch[i] is shape [NUM_WINDOWS_i, window_size], or your code says it's [NUM_WINDOWS_i, window_size].
+    Y_list = []
+    for y in Y_batch:
+        # y is shape (num_windows, window_size)
+        # we pick an int from each row depending on strategy
+        if label_strategy == "first":
+            chosen = [row[0] for row in y]  # first index
+        elif label_strategy == "last":
+            chosen = [row[-1] for row in y]  # last index
+        elif label_strategy == "middle":
+            mid_idx = y.shape[1] // 2
+            chosen = [row[mid_idx] for row in y]
+        else:
+            chosen = [row[0] for row in y]  # fallback
+
+        Y_list.append(torch.tensor(chosen, dtype=torch.long))
+
+    # Now we pad that
+    Y_padded = pad_sequence(Y_list, batch_first=True, padding_value=-1)
+
+    return X_padded, Y_padded

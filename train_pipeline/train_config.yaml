@@ -1,0 +1,22 @@
+input_size : 82
+hidden_size : 100
+num_classes : 5
+window_size : 16
+stride : 1
+batch_size : 8
+num_epochs : 100
+lr : 0.00001
+test_size : 0.1
+val_size : 0.1
+data_path : 'example_data/rotated_squat'
+output_dir : 'squat_for_pc2'
+label_strategy: 'middle'
+
+
+horizontal_flip: false,
+fps_adjustment: false,
+probabilities: {
+  original: 1.0,
+  horizontal_flip: 0.0,
+  fps: 0.0
+}
