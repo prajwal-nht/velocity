@@ -1,0 +1,14 @@
+[Unit]
+Description=Motivision Java Task Runner
+After=network.target
+
+[Service]
+WorkingDirectory=/home/jetson/workspace/javascripts
+ExecStart=/usr/bin/java -jar /home/jetson/workspace/javascripts/motivision-jetson-task-runner-1.2.1.jar
+Restart=always
+RestartSec=5
+Environment="JAVA_HOME=/usr/lib/jvm/java-11-openjdk-arm64/"
+Environment="PATH=$JAVA_HOME/bin:$PATH"
+
+[Install]
+WantedBy=multi-user.target
