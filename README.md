@@ -14,6 +14,12 @@ to ensure CUDA is properly set up for PyCUDA and how to integrate TensorRT Pytho
 
 ## Setup Steps
 
+### 0. nuke most have!
+install sshpass with apt install on the nuke for fleet updates.
+```bash
+sudo apt install sshpass -y
+```
+
 ### 1. Connect Jetson to Hidden Wi-Fi
 
 ```bash
@@ -123,131 +129,105 @@ sudo journalctl -u python-socket.service -f
 
 ### 8. Configure Wi-Fi Connection Scripts
 
-Create two scripts for production and lab environments:
-
-#### Production Environment
+Run the following to create wifi service
 
 ```bash
-sudo nano /home/jetson/connect_production.sh
-```
+sudo tee /usr/local/sbin/wifi-check.sh >/dev/null <<'EOF'
+#!/usr/bin/env bash
+set -euo pipefail
 
-```bash
-#!/bin/bash
+# === CONFIG ===
+SSID="${SSID:-Parish-Athletic}"
+PSK="${PSK:-P4ssword!}"        # If changed, keep special chars inside single quotes when exporting
+IFACE="${IFACE:-$(nmcli -t -f DEVICE,TYPE device | awk -F: '$2=="wifi"{print $1; exit}')}"
 
-# Connect to production network (WeightRm)
-if ! nmcli -t -f active,ssid dev wifi | grep '^yes:WeightRm$'; then
-    nmcli connection up WeightRm || {
-        nmcli connection add type wifi ifname wlan0 con-name WeightRm ssid WeightRm
-        nmcli connection modify WeightRm wifi-sec.key-mgmt wpa-psk
-        nmcli connection modify WeightRm wifi-sec.psk "godragons"
-        nmcli connection modify WeightRm wifi.hidden yes
-        nmcli connection up WeightRm
-    }
+log(){ echo "[wifi-check] $*"; }
+
+# Unblock & bring interface up
+rfkill unblock wifi || true
+ip link set "$IFACE" up || true
+nmcli radio wifi on || true
+nmcli device set "$IFACE" managed yes || true
+
+# Ensure profile exists exactly as requested
+if ! nmcli -t -f NAME,TYPE connection show | awk -F: '$2=="802-11-wireless"{print $1}' | grep -Fxq "$SSID"; then
+  log "Creating Wi-Fi profile for '$SSID' on $IFACE"
+  nmcli connection add type wifi ifname "$IFACE" con-name "$SSID" ssid "$SSID"
 fi
-```
 
-#### Lab Environment
+# Apply security + hidden + autoconnect every run (idempotent)
+nmcli connection modify "$SSID" 802-11-wireless-security.key-mgmt wpa-psk
+nmcli connection modify "$SSID" 802-11-wireless-security.psk "$PSK"
+nmcli connection modify "$SSID" 802-11-wireless.hidden yes
+nmcli connection modify "$SSID" connection.autoconnect yes
+nmcli connection modify "$SSID" connection.autoconnect-priority 100
 
-```bash
-sudo nano /home/jetson/connect_lab.sh
-```
-
-```bash
-#!/bin/bash
-
-# Connect to lab network (Motivision5.0)
-if ! nmcli -t -f active,ssid dev wifi | grep '^yes:Motivision5.0$'; then
-    nmcli connection up Motivision5.0 || {
-        nmcli connection add type wifi ifname wlan0 con-name Motivision5.0 ssid Motivision5.0
-        nmcli connection modify Motivision5.0 wifi-sec.key-mgmt wpa-psk
-        nmcli connection modify Motivision5.0 wifi-sec.psk "SocialPerformanceClub!"
-        nmcli connection up Motivision5.0
-    }
+# If currently connected to some other SSID, don’t hop—force ours
+CUR_SSID="$(nmcli -t -f NAME,TYPE,ACTIVE connection show --active | awk -F: '$2=="802-11-wireless" && $3=="yes"{print $1; exit}')"
+if [[ "${CUR_SSID:-}" != "$SSID" ]]; then
+  log "Bringing up '$SSID' on $IFACE"
+  nmcli connection up "$SSID" ifname "$IFACE" || {
+    log "nmcli up failed; trying direct connect..."
+    nmcli dev wifi connect "$SSID" ifname "$IFACE" password "$PSK" hidden yes name "$SSID"
+  }
+else
+  log "Already connected to '$SSID'"
 fi
-```
 
-Make both scripts executable:
+exit 0
+EOF
 
-```bash
-chmod +x /home/jetson/connect_production.sh
-chmod +x /home/jetson/connect_lab.sh
-```
+sudo chmod 700 /usr/local/sbin/wifi-check.sh
+sudo chown root:root /usr/local/sbin/wifi-check.sh
 
-Choose the appropriate script based on your environment:
-
-```bash
-sudo ./connect_production.sh
-# or
-sudo ./connect_lab.sh
-```
-
-### 9. Configure Network Monitor Service
-
-Create the script `/home/jetson/check_network.sh`:
-
-```bash
-#!/bin/bash
-
-# Define the network check interval (in seconds)
-CHECK_INTERVAL=30
-
-# Function to check internet connectivity
-check_connection() {
-    ping -c 1 8.8.8.8 >/dev/null 2>&1
-    return $?
-}
-
-# Infinite loop to monitor connection
-while true; do
-    if ! check_connection; then
-        echo "Network is down. Attempting to reconnect..."
-        
-        # Try to determine the environment and use appropriate script
-        if nmcli c show | grep -q "WeightRm"; then
-            /home/jetson/connect_production.sh
-        else
-            /home/jetson/connect_lab.sh
-        fi
-        
-        # Wait a bit for the connection to establish
-        sleep 10
-    fi
-    
-    # Wait before next check
-    sleep $CHECK_INTERVAL
-done
-```
-
-Make the script executable:
-
-```bash
-chmod +x /home/jetson/check_network.sh
-```
-
-Create the service file `/etc/systemd/system/network-monitor.service`:
-
-```ini
+# Service
+sudo tee /etc/systemd/system/wifi-check.service >/dev/null <<'EOF'
 [Unit]
-Description=Network Connection Monitor
-After=network.target
+Description=Ensure Wi-Fi is connected to Parish-Athletic (hidden SSID)
+Wants=network-online.target
+After=network-online.target
 
 [Service]
-ExecStart=/home/jetson/check_network.sh
-Restart=always
-RestartSec=5
+Type=oneshot
+ExecStart=/usr/local/sbin/wifi-check.sh
+User=root
+Group=root
+StandardOutput=journal
+StandardError=journal
 
 [Install]
 WantedBy=multi-user.target
-```
+EOF
 
-Enable and start the service:
+# Timer (runs every 60s after boot)
+sudo tee /etc/systemd/system/wifi-check.timer >/dev/null <<'EOF'
+[Unit]
+Description=Run wifi-check every 60 seconds
 
-```bash
+[Timer]
+OnBootSec=30s
+OnUnitActiveSec=60s
+AccuracySec=10s
+Persistent=true
+Unit=wifi-check.service
+
+[Install]
+WantedBy=timers.target
+EOF
+
+# Reload + enable + start
 sudo systemctl daemon-reload
-sudo systemctl enable network-monitor.service
-sudo systemctl start network-monitor.service
-sudo systemctl status network-monitor.service
+sudo systemctl enable --now wifi-check.timer
+# Kick once immediately:
+sudo systemctl start wifi-check.service
+
+# Quick sanity checks
+systemctl status --no-pager wifi-check.service | sed -n '1,20p'
+systemctl list-timers | grep wifi-check || true
 ```
+
+
+Or just run bash utils/deploy_wifi.sh
 
 ### 10. Set Up Python Environment
 
