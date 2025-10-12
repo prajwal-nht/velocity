@@ -1,5 +1,8 @@
 import os
 import json
+from pathlib import Path
+from typing import Optional
+
 import pandas as pd
 import numpy as np
 import yaml
@@ -12,6 +15,8 @@ from scipy.interpolate import interp1d
 from functools import partial
 import logging
 
+from tqdm import tqdm
+
 # local imports
 from video_handler.video_handler import VideoHandler
 from object_detector.yolo_infer import YoloInfer
@@ -21,6 +26,7 @@ from pose_analysis.pose_analysis_model import PoseAnalysisModel
 from utils.logging_utils import get_logger
 from utils.profiler import Profiler
 
+logger = get_logger(__name__, log_dir="logs", level=logging.DEBUG)
 
 class VideoPosePipeline:
     """
@@ -135,31 +141,38 @@ def process_video(video_path, csv_path, pipeline):
     }
 
 
-def load_data(data_dir, pipeline):
+def load_data(data_dir, pipeline, max_files: Optional[int] = None):
     """
     Creates or loads data_cache.json,
     calls process_video(...) with the given pipeline for each new video.
     """
-    data_dict = {}
-    cache_file = os.path.join(data_dir, 'data_cache.json')
-
-    if os.path.isfile(cache_file):
-        with open(cache_file, 'r') as f:
+    data_dir = Path(data_dir)
+    cache_path = data_dir / "data_cache.json"
+    if cache_path.is_file():
+        with open(cache_path, 'r') as f:
             data_dict = json.load(f)
-
-    for root, _, files in os.walk(data_dir):
-        for file in files:
-            if file.lower().endswith(('mp4', 'avi', 'mov')):
-                video_path = os.path.join(root, file)
-                csv_path = os.path.splitext(video_path)[0] + '.csv'
-                if not os.path.isfile(csv_path) or video_path in data_dict:
+    else:
+        data_dict = {}
+    n_files = len(data_dict)
+    max_files = max_files if max_files is not None else float("inf")
+    pbar = tqdm(desc="Loading data", position=0)
+    if n_files < max_files:
+        for file_path in data_dir.rglob("*"):
+            if file_path.suffix.lower() in ['.mp4', '.avi', '.mov']:
+                rel_path = file_path.relative_to(data_dir)
+                if rel_path.as_posix() in data_dict:
                     continue
-
-                # process with pipeline
-                data_dict[video_path] = process_video(video_path, csv_path, pipeline)
-                # Save updated cache
-                with open(cache_file, 'w') as f:
+                csv_path = file_path.with_suffix(".csv")
+                if not csv_path.is_file():
+                    logger.warning(f"Missing {csv_path} - skipping")
+                    continue
+                data_dict[rel_path.as_posix()] = process_video(file_path.as_posix(), csv_path, pipeline)
+                with open(cache_path, 'w') as f:
                     json.dump(data_dict, f)
+                n_files += 1
+                pbar.update(1)
+                if n_files >= max_files:
+                    break
     return data_dict
 
 
@@ -179,9 +192,9 @@ def load_and_split_cache(data_dir, test_size=0.2, val_size=0.25, pipeline=None):
         return {}, {}, {}
 
     # Calculate split sizes
-    test_split = int(total_videos * test_size)
-    val_split = int((total_videos - test_split) * val_size)
-    train_split = total_videos - test_split - val_split
+    test_split = int(max(total_videos * test_size, 1))
+    val_split = int(max((total_videos - test_split) * val_size, 1))
+    train_split = int(total_videos - test_split - val_split)
 
     random.shuffle(video_paths)
     train_videos = video_paths[:train_split]
