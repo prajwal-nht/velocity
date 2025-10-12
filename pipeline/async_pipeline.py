@@ -75,7 +75,7 @@ class AsyncPipeline:
         self.vid_filename = None
         self.out_video_path = self.cfg.get("draw_video_path", "output")
 
-        Profiler.print()
+        Profiler.print(self.logger)
 
     async def clear_queues(self):
         """Flush all items from every queue so next run is fresh."""
@@ -433,7 +433,7 @@ class AsyncPipeline:
 
         self.logger.info("Clearing pipeline queues post-stop.")
         await self.clear_queues()
-        Profiler.print()
+        Profiler.print(self.logger)
 
     def stop(self):
         """Stop signal if external code calls it. For consistency."""

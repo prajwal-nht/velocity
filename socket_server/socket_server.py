@@ -25,7 +25,7 @@ class SocketServer:
 
         @self.sio.event
         async def connect(sid, environ):
-            self.logger.info(f"[SocketServer] Client connected: {sid}")
+            self.logger.info(f"[SocketServer] Client connected: {sid}, \nenviron={environ}")
             await self.pipeline_connect(sid, environ)
 
         @self.sio.event
