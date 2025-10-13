@@ -1,4 +1,8 @@
 import os
+from pathlib import Path
+from time import strftime
+from typing import Optional
+
 import yaml
 import torch
 import torch.nn as nn
@@ -7,6 +11,8 @@ import numpy as np
 from sklearn.metrics import precision_score, recall_score, f1_score
 import matplotlib.pyplot as plt
 from functools import partial
+
+from torch.utils.tensorboard import SummaryWriter
 from tqdm import tqdm
 import logging
 import sys
@@ -30,7 +36,8 @@ def train_and_validate(
         output_dir,
         dummy_input,
         logger=None,
-        debug=False
+        debug=False,
+        summary_writer: Optional[SummaryWriter]=None,
 ):
     """
     Train and validate model, saving the best model, then evaluate on test set.
@@ -110,7 +117,9 @@ def train_and_validate(
 
             # End train loop
             train_accuracy = 100.0 * correct / total if total > 0 else 0.0
-            train_losses.append(train_loss / len(train_loader))
+            # train_losses.append(train_loss / len(train_loader))
+            summary_writer.add_scalar("loss/train", train_loss / len(train_loader), epoch)
+            summary_writer.add_scalar("accuracy/train", train_accuracy, epoch)
             train_accuracies.append(train_accuracy)
 
         # Validation
@@ -145,7 +154,9 @@ def train_and_validate(
                         total += mask.sum().item()
 
             val_accuracy = 100.0 * correct / total if total > 0 else 0.0
-            val_losses.append(val_loss / len(val_loader))
+            # val_losses.append(val_loss / len(val_loader))
+            summary_writer.add_scalar("loss/val", val_loss / len(val_loader), epoch)
+            summary_writer.add_scalar("accuracy/val", val_accuracy, epoch)
             val_accuracies.append(val_accuracy)
 
         logger.info(
@@ -165,7 +176,7 @@ def train_and_validate(
             logger.info(f"Saved best onnx model to {onnx_path}")
 
         # Plot metrics
-        plot_metrics(train_losses, val_losses, train_accuracies, val_accuracies, output_dir)
+        # plot_metrics(train_losses, val_losses, train_accuracies, val_accuracies, output_dir)
 
     # Evaluate on test set
     with Profiler("EvaluateTestSet"):
@@ -273,12 +284,21 @@ def main(config_path="train_pipeline/train_config.yaml", debug=True):
     Main entry point for training.
     We'll add Profiler around main steps, a shared logger, etc.
     """
+
     logger = get_logger('Training', log_dir="logs", level=logging.DEBUG if debug else logging.INFO)
 
     with Profiler("MainTrain"):
         logger.info("[main] Loading train config from %s", config_path)
         with open(config_path, "r") as f:
             train_config = yaml.safe_load(f)
+        experiment_name = f"{strftime('%Y%m%d-%H%M%S')}_{train_config['experiment_name']}"
+        output_dir = Path(train_config["output_path"]) / experiment_name
+        output_dir.mkdir(parents=True, exist_ok=True)
+        tensorboard_log_dir = Path(train_config["tensorboard_path"]) / experiment_name
+        tensorboard_log_dir.mkdir(parents=True, exist_ok=True)
+        summary_writer = SummaryWriter(log_dir=tensorboard_log_dir.as_posix())
+
+
 
         device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         logger.info(f"Using device={device}")
@@ -301,7 +321,7 @@ def main(config_path="train_pipeline/train_config.yaml", debug=True):
             torch.cuda.set_device(0)
             logger.info(f"CUDA device: {torch.cuda.get_device_name(0)}")
 
-        os.makedirs(train_config['output_dir'], exist_ok=True)
+        # os.makedirs(train_config['output_dir'], exist_ok=True)
 
         model = ImprovedBiGRUModel(
             input_size=train_config['input_size'],
@@ -339,14 +359,16 @@ def main(config_path="train_pipeline/train_config.yaml", debug=True):
             epochs=train_config['num_epochs'],
             lr=train_config['lr'],
             device=device,
-            output_dir=train_config['output_dir'],
+            output_dir=output_dir.as_posix(),
             dummy_input=dummy_input,
             logger=logger,
-            debug=debug
+            debug=debug,
+            summary_writer=summary_writer,
         )
 
+        summary_writer.close()
         # ONNX Conversion
-        onnx_path = os.path.join(train_config['output_dir'], "best_model.onnx")
+        onnx_path = os.path.join(output_dir.as_posix(), "best_model.onnx")
         torch.onnx.export(model, dummy_input, onnx_path, opset_version=11)
         logger.info(f"[main] ONNX model saved to {onnx_path}")
 
