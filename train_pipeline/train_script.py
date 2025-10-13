@@ -345,7 +345,8 @@ def main(config_path="train_pipeline/train_config.yaml", debug=True):
             val_size=train_config['val_size'],
             config_path=config_path,
             label_strategy=train_config.get('label_strategy', 'first'),
-            debug=debug
+            debug=debug,
+            n_videos=train_config.get('n_videos'),
         )
 
         # set dummy input for onnx converting
