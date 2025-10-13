@@ -10,7 +10,8 @@ from utils.logging_utils import get_logger
 
 
 class VideoHandler:
-    def __init__(self, config_path: str = "video_handler/video_config.yaml", debug=False, logger=None):
+    def __init__(self, config_path: str = "video_handler/video_config.yaml", debug=False, logger=None,
+                 open_source: bool = True):
         """
         Initialize VideoHandler from a YAML config.
 
@@ -38,7 +39,8 @@ class VideoHandler:
         self.out_writer: Optional[cv2.VideoWriter] = None
         self.last_frame_time = time.time()
 
-        self._open_source()
+        if open_source:
+            self._open_source()
 
     def __del__(self):
         self.release()
