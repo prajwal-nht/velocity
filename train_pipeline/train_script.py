@@ -291,7 +291,7 @@ def main(config_path="train_pipeline/train_config.yaml", debug=True):
         logger.info("[main] Loading train config from %s", config_path)
         with open(config_path, "r") as f:
             train_config = yaml.safe_load(f)
-        experiment_name = f"{strftime('%Y%m%d-%H%M%S')}_{train_config['experiment_name']}"
+        experiment_name = f"{strftime('%Y-%m-%d_%H-%M-%S')}_{train_config['experiment_name']}"
         output_dir = Path(train_config["output_path"]) / experiment_name
         output_dir.mkdir(parents=True, exist_ok=True)
         tensorboard_log_dir = Path(train_config["tensorboard_path"]) / experiment_name
