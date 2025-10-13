@@ -43,7 +43,7 @@ class VideoPosePipeline:
         self.debug = debug
 
         with Profiler("PipelineInitComponents"):
-            self.vh = VideoHandler(config_path="video_handler/video_config.yaml", debug=debug)
+            self.vh = VideoHandler(config_path="video_handler/video_config.yaml", debug=debug, open_source=False)
             self.vh.record_output = False
             self.vh.use_camera = False
             self.vh.reset()
