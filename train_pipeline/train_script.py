@@ -118,9 +118,10 @@ def train_and_validate(
             # End train loop
             train_accuracy = 100.0 * correct / total if total > 0 else 0.0
             # train_losses.append(train_loss / len(train_loader))
-            summary_writer.add_scalar("loss/train", train_loss / len(train_loader), epoch)
+            train_loss = train_loss / len(train_loader)
+            summary_writer.add_scalar("loss/train", train_loss, epoch)
             summary_writer.add_scalar("accuracy/train", train_accuracy, epoch)
-            train_accuracies.append(train_accuracy)
+            # train_accuracies.append(train_accuracy)
 
         # Validation
         with Profiler(f"Epoch_Val"):
@@ -155,14 +156,15 @@ def train_and_validate(
 
             val_accuracy = 100.0 * correct / total if total > 0 else 0.0
             # val_losses.append(val_loss / len(val_loader))
-            summary_writer.add_scalar("loss/val", val_loss / len(val_loader), epoch)
+            val_loss = val_loss / len(val_loader)
+            summary_writer.add_scalar("loss/val", val_loss, epoch)
             summary_writer.add_scalar("accuracy/val", val_accuracy, epoch)
-            val_accuracies.append(val_accuracy)
+            # val_accuracies.append(val_accuracy)
 
         logger.info(
             f"[Epoch {epoch + 1}/{epochs}] "
-            f"Train Loss: {train_losses[-1]:.4f}, Train Acc: {train_accuracies[-1]:.2f}% | "
-            f"Val Loss: {val_losses[-1]:.4f}, Val Acc: {val_accuracies[-1]:.2f}%"
+            f"Train Loss: {train_loss:.4f}, Train Acc: {train_accuracy:.2f}% | "
+            f"Val Loss: {val_loss:.4f}, Val Acc: {val_accuracy:.2f}%"
         )
 
         # Save best model
