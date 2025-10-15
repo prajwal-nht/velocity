@@ -1,3 +1,5 @@
+import time
+
 import socketio
 import uvicorn
 import asyncio
@@ -57,10 +59,20 @@ class SocketServer:
         await self.pipeline.stop_pipeline()
         await self.sio.emit('stop_ack', {'status': 'stopped'}, to=sid)
 
-    async def send_message(self, event_name, payload, room=None):
+    async def send_message(self, event_name, payload, room=None, timeout: float = 5.0):
         """ Pipeline calls this to emit data. """
         self.logger.info(f"[SocketServer] Emitting '{event_name}' => {payload}")
-        await self.sio.emit(event_name, payload, to=room)
+        try:
+            send_start_ms = time.perf_counter() * 1000.0
+            await self.sio.call(event_name, payload, to=room, timeout=timeout)
+            ack_arrival_ms = time.perf_counter() * 1000.0
+            # Compute the round‑trip time entirely on the server
+            rtt_ms = ack_arrival_ms - send_start_ms
+            self.logger.info(
+                f"[SocketServer] '{event_name}' round‑trip time={rtt_ms:.2f} ms"
+            )
+        except asyncio.TimeoutError:
+            self.logger.warning(f"[SocketServer] Ack timeout for event '{event_name}' after {timeout}s")
 
     def run(self):
         uvicorn.run(self.app, host=self.host, port=self.port)
