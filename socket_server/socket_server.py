@@ -1,4 +1,5 @@
 import time
+from typing import Dict, Any
 
 import socketio
 import uvicorn
@@ -25,13 +26,17 @@ class SocketServer:
         self.sio = socketio.AsyncServer(async_mode='asgi', cors_allowed_origins='*')
         self.app = socketio.ASGIApp(self.sio)
 
+        self.clients = set()
+
         @self.sio.event
         async def connect(sid, environ):
             self.logger.info(f"[SocketServer] Client connected: {sid}, \nenviron={environ}")
+            self.clients.add(sid)
             await self.pipeline_connect(sid, environ)
 
         @self.sio.event
         async def disconnect(sid):
+            self.clients.discard(sid)
             self.logger.info(f"[SocketServer] Client disconnected: {sid}")
 
         @self.sio.event
@@ -43,6 +48,24 @@ class SocketServer:
         async def stop(sid, data):
             self.logger.info(f"[SocketServer] Stop received from {sid}")
             await self.pipeline_stop(sid, data)
+
+        # ------- helper to resolve recipients -------
+    def _resolve_recipients(self, room, namespace: str = "/"):
+        # If room is a sid we know, send only to that sid.
+        if room and room in self.clients:
+            return [room]
+
+        # If a room name was given, ask the manager who is in it.
+        if room and hasattr(self.sio, "manager"):
+            try:
+                parts = self.sio.manager.get_participants(namespace=namespace, room=room) or set()
+                if parts:
+                    return list(parts)
+            except Exception as e:
+                self.logger.debug(f"get_participants failed for room={room}: {e}")
+
+        # Fallback: broadcast to all connected clients
+        return list(self.clients)
 
     async def pipeline_connect(self, sid, environ):
         await self.sio.emit('initial_connection_ack', {'status': 'connect'}, to=sid)
@@ -62,17 +85,25 @@ class SocketServer:
     async def send_message(self, event_name, payload, room=None, timeout: float = 5.0):
         """ Pipeline calls this to emit data. """
         self.logger.info(f"[SocketServer] Emitting '{event_name}' => {payload}")
-        try:
-            send_start_ms = time.perf_counter() * 1000.0
-            await self.sio.call(event_name, payload, to=room, timeout=timeout)
-            ack_arrival_ms = time.perf_counter() * 1000.0
-            # Compute the round‑trip time entirely on the server
-            rtt_ms = ack_arrival_ms - send_start_ms
-            self.logger.info(
-                f"[SocketServer] '{event_name}' round‑trip time={rtt_ms:.2f} ms"
-            )
-        except asyncio.TimeoutError:
-            self.logger.warning(f"[SocketServer] Ack timeout for event '{event_name}' after {timeout}s")
+        recipients = self._resolve_recipients(room)
+        results: Dict[str, Any] = {}
+        for sid in recipients:
+            t0 = time.perf_counter() * 1000.0
+            try:
+                # WAIT for this client's ack
+                ack_payload = await self.sio.call(event_name, payload, to=sid, timeout=timeout)
+                t3 = time.perf_counter() * 1000.0
+                rtt_ms = t3 - t0
+                self.logger.info(f"[SocketServer] '{event_name}' sid={sid} round-trip time={rtt_ms:.2f} ms")
+                results[sid] = ack_payload
+            except asyncio.TimeoutError:
+                self.logger.warning(f"[SocketServer] Timeout waiting for ack on '{event_name}' sid={sid} after {timeout}s")
+                results[sid] = None
+            except ValueError as e:
+                # Defensive: if we ever try to broadcast with call(), catch & fallback
+                self.logger.warning(f"[SocketServer] call() failed for sid={sid}: {e}")
+                await self.sio.emit(event_name, payload, to=sid)
+                results[sid] = None
 
     def run(self):
         uvicorn.run(self.app, host=self.host, port=self.port)
