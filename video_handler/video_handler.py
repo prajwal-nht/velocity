@@ -75,6 +75,7 @@ class VideoHandler:
             if self.use_camera:
                 self.logger.info(f"Opening camera index={self.camera_index}")
                 self.cap = cv2.VideoCapture(self.camera_index)
+                self.logger.info(f"Camera backend: {self.cap.getBackendName()}")
             else:
                 self.logger.info(f"Opening video file={self.video_path}")
                 self.cap = cv2.VideoCapture(self.video_path)
@@ -104,11 +105,15 @@ class VideoHandler:
         Read the next frame.
         If required_fps is set, this method might skip frames or wait to maintain approximate real-time.
         """
+        cam_fps = None
         with Profiler("VideoHandlerRead"):
             ret, frame = self.cap.read()
             if not ret:
                 self.logger.warning("No more frames or read error.")
                 return None
+            if self.use_camera and cam_fps is None:
+                cam_fps = self.cap.get(cv2.CAP_PROP_FPS)
+                self.logger.info(f"Camera FPS: {cam_fps}")
             frame = self.rotate_frame(frame)
             # If recording, write to out_writer
             if self.out_writer:
