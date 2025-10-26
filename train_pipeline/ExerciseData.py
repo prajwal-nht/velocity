@@ -1,32 +1,31 @@
+import logging
 import os
-import json
+import pickle
+import random
+from functools import partial
 from pathlib import Path
 from typing import Optional
 
-import pandas as pd
-import numpy as np
-import yaml
-import torch
-from torch.utils.data import Dataset, DataLoader
-from torch.nn.utils.rnn import pad_sequence
 import cv2
-import random
-from scipy.interpolate import interp1d
-from functools import partial
-import logging
-
+import numpy as np
+import pandas as pd
+import torch
+import yaml
+from torch.nn.utils.rnn import pad_sequence
+from torch.utils.data import Dataset, DataLoader
 from tqdm import tqdm
 
-# local imports
-from video_handler.video_handler import VideoHandler
 from object_detector.yolo_infer import YoloInfer
+from pose_analysis.pose_analysis_model import PoseAnalysisModel
 from reid.reid_extractor import ReID
 from tracker.mtracker import Mtracker
-from pose_analysis.pose_analysis_model import PoseAnalysisModel
 from utils.logging_utils import get_logger
 from utils.profiler import Profiler
+# local imports
+from video_handler.video_handler import VideoHandler
 
 logger = get_logger(__name__, log_dir="logs", level=logging.DEBUG)
+
 
 class VideoPosePipeline:
     """
@@ -65,7 +64,7 @@ class VideoPosePipeline:
             # switch VideoHandler source
             self.vh.switch_source(video_path)
             frame_id = 0
-            all_skeletons, all_labels = [], []
+            all_skeletons, all_labels, all_bboxes, all_coms = [], [], [], []
 
             # read CSV if exists
             if not csv_path or not os.path.isfile(csv_path):
@@ -100,6 +99,9 @@ class VideoPosePipeline:
                     features=feats,
                     keypoints=keypoints
                 )
+                last_bbox = self.mtracker.last_bbox.tolist() if self.mtracker.last_bbox is not None else [0, 0, 0, 0]
+                # updated_means = self.mtracker.last_updated_means
+                com = self.mtracker.track_history[-1][:2] if len(self.mtracker.track_history) else [0, 0]
 
                 # get label if possible
                 label = -1
@@ -113,10 +115,12 @@ class VideoPosePipeline:
 
                 all_skeletons.append(skeleton_17x3)
                 all_labels.append(label)
+                all_bboxes.append(last_bbox)
+                all_coms.append(com)
 
         # end while
         self.vh.release()
-        return np.array(all_skeletons), np.array(all_labels)
+        return np.array(all_skeletons), np.array(all_labels), np.array(all_bboxes), np.array(all_coms)
 
 
 def process_video(video_path, csv_path, pipeline):
@@ -126,7 +130,7 @@ def process_video(video_path, csv_path, pipeline):
     """
     pipeline.logger.info(f"[process_video] Processing video={video_path}")
     with Profiler("ProcessVideo"):
-        skeletons, labels = pipeline.run_on_video(video_path, csv_path)
+        skeletons, labels, bboxes, coms = pipeline.run_on_video(video_path, csv_path)
         # Retrieve some metadata if needed
         cap = cv2.VideoCapture(video_path)
         frame_width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
@@ -134,41 +138,44 @@ def process_video(video_path, csv_path, pipeline):
         cap.release()
 
     return {
-        "skeletons": skeletons.tolist(),
-        "labels": labels.tolist(),
+        "skeletons": skeletons,
+        "labels": labels,
+        "bboxes": bboxes,
+        "coms": coms,
         "frame_width": frame_width,
         "fps": fps
     }
 
 
-def load_data(data_dir, pipeline, max_files: Optional[int] = None):
+def load_data(data_dir, pipeline, max_files: Optional[int] = None, run_pipeline: bool = True):
     """
     Creates or loads data_cache.json,
     calls process_video(...) with the given pipeline for each new video.
     """
     data_dir = Path(data_dir)
-    cache_path = data_dir / "data_cache.json"
-    if cache_path.is_file():
-        with open(cache_path, 'r') as f:
-            data_dict = json.load(f)
-    else:
-        data_dict = {}
+    data_dict = {}
+    if not run_pipeline:
+        return data_dict
     n_files = len(data_dict)
     max_files = max_files if max_files is not None else float("inf")
     pbar = tqdm(desc="Loading data", position=0)
     if n_files < max_files:
         for file_path in data_dir.rglob("*"):
             if file_path.suffix.lower() in ['.mp4', '.avi', '.mov']:
-                rel_path = file_path.relative_to(data_dir)
-                if rel_path.as_posix() in data_dict:
+                pickle_file_path = file_path.with_suffix(".pkl")
+                if pickle_file_path.is_file():
+                    with open(pickle_file_path, 'rb') as f:
+                        data_dict_for_vid = pickle.load(f)
+                    data_dict[file_path.as_posix()] = data_dict_for_vid
                     continue
                 csv_path = file_path.with_suffix(".csv")
                 if not csv_path.is_file():
                     logger.warning(f"Missing {csv_path} - skipping")
                     continue
-                data_dict[rel_path.as_posix()] = process_video(file_path.as_posix(), csv_path, pipeline)
-                with open(cache_path, 'w') as f:
-                    json.dump(data_dict, f)
+                data_dict_for_vid = process_video(file_path.as_posix(), csv_path, pipeline)
+                with open(file_path.with_suffix(".pkl"), 'wb') as f:
+                    pickle.dump(data_dict_for_vid, f)
+                data_dict[file_path.relative_to(data_dir).as_posix()] = data_dict_for_vid
                 n_files += 1
                 pbar.update(1)
                 if n_files >= max_files:
@@ -176,14 +183,15 @@ def load_data(data_dir, pipeline, max_files: Optional[int] = None):
     return data_dict
 
 
-def load_and_split_cache(data_dir, test_size=0.2, val_size=0.25, pipeline=None):
+def load_and_split_cache(data_dir, test_size=0.2, val_size=0.25, n_videos: Optional[int] = None):
     """
     Instead of pose_model, we use a pipeline that does detection/tracking/pose.
     """
-    if pipeline is None:
-        raise ValueError("A pipeline must be provided to load_and_split_cache.")
 
-    full_cache = load_data(data_dir, pipeline)
+    full_cache = load_data(data_dir, pipeline=None, run_pipeline=False)
+    if n_videos is not None and n_videos < len(full_cache):
+        logger.info(f"Keeping {n_videos} / {len(full_cache)} videos in cache.")
+        full_cache = dict(random.sample(list(full_cache.items()), n_videos))
 
     video_paths = list(full_cache.keys())
     total_videos = len(video_paths)
@@ -316,7 +324,7 @@ class ExerciseData(Dataset):
                  windows: shape (num_windows, window_size, pose_size)
                  labels: shape (num_windows, window_size)
                 """
-        windows, labels = [], []
+        windows, labels, frame_idxs = [], [], []
         for i in range(0, len(X) - window_size + 1, stride):
             windows.append(X[i:i + window_size])
             labels.append(Y[i:i + window_size])
@@ -344,22 +352,20 @@ class ExerciseData(Dataset):
 
 def create_loaders(data_path, window_size, stride, batch_size, test_size=0.2, val_size=0.25,
                    config_path: str = "train_pipeline/train_config.yaml", label_strategy="first", debug=True,
-                   logger=None):
+                   logger=None, n_videos: Optional[int] = None):
     """
     Creates a VideoPosePipeline, loads data from 'data_path', splits into train/val/test,
     and returns DataLoaders.
     """
     logger = logger or get_logger(__name__, log_dir="logs", level=logging.DEBUG if debug else logging.INFO)
     with Profiler("CreateLoaders"):
-        # Create the pipeline
-        pipeline = VideoPosePipeline(logger=logger, debug=debug)
 
         # Load & split data
         train_cache, val_cache, test_cache = load_and_split_cache(
             data_dir=data_path,
             test_size=test_size,
             val_size=val_size,
-            pipeline=pipeline
+            n_videos=n_videos,
         )
 
         if os.path.isfile(config_path):

@@ -55,12 +55,11 @@ class Profiler:
         return (cls.__time_elapsed[name] * 1000) / call_count
 
     @classmethod
-    def print(cls):
-        """
-        Print all profiling statistics.
-        """
-        print("Profiling Statistics:")
+    def print(cls, logger=None) -> None:
+        """Print all profiling statistics."""
+        printing = logger.info if logger is not None else print
+        printing("Profiling Statistics:")
         for name, total_time in cls.__time_elapsed.items():
             avg_time = cls.get_avg_millis(name)
             call_count = cls.__call_count[name]
-            print(f'{name}: {call_count} calls, {avg_time:.2f} ms avg')
+            printing(f"{name}: {call_count} calls, {avg_time:.2f} ms avg")

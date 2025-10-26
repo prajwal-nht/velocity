@@ -75,7 +75,7 @@ class AsyncPipeline:
         self.vid_filename = None
         self.out_video_path = self.cfg.get("draw_video_path", "output")
 
-        Profiler.print()
+        Profiler.print(self.logger)
 
     async def clear_queues(self):
         """Flush all items from every queue so next run is fresh."""
@@ -102,21 +102,23 @@ class AsyncPipeline:
                     frame_id += 1
                     current_time = time.time()
 
-                    # put item
-                    if self.drop_policy == "drop":
-                        try:
-                            self.frame_queue.put_nowait((frame_id, frame, current_time))
-                        except asyncio.QueueFull:
-                            self.logger.info("Frame queue is full, dropping frame.")
-                    else:
-                        await self.frame_queue.put((frame_id, frame, current_time))
+                    with Profiler("CaptureFrame_QueuePut"):
+                        # put item
+                        if self.drop_policy == "drop":
+                            try:
+                                self.frame_queue.put_nowait((frame_id, frame, current_time))
+                            except asyncio.QueueFull:
+                                self.logger.info("Frame queue is full, dropping frame.")
+                        else:
+                            await self.frame_queue.put((frame_id, frame, current_time))
 
-                    elapsed = current_time - last_frame_time
-                    expected_time = 1.0 / self.vh.required_fps
-                    if elapsed < expected_time:
-                        # Sleep or do nothing to maintain consistent FPS (optional)
-                        await asyncio.sleep(expected_time - elapsed)
-                    last_frame_time = time.time()
+                    with Profiler("CaptureFrame_Timing"):
+                        elapsed = current_time - last_frame_time
+                        expected_time = 1.0 / self.vh.required_fps
+                        if elapsed < expected_time:
+                            # Sleep or do nothing to maintain consistent FPS (optional)
+                            await asyncio.sleep(expected_time - elapsed)
+                        last_frame_time = time.time()
 
         except asyncio.CancelledError:
             self.logger.debug("capture_frames task canceled.")
@@ -433,7 +435,7 @@ class AsyncPipeline:
 
         self.logger.info("Clearing pipeline queues post-stop.")
         await self.clear_queues()
-        Profiler.print()
+        Profiler.print(self.logger)
 
     def stop(self):
         """Stop signal if external code calls it. For consistency."""
