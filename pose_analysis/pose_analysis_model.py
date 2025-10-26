@@ -224,21 +224,22 @@ class PoseAnalysisModel:
         """
         Ingest a pose frame → update FSM → return (rep_count, tag).
         """
-        fv = self.preprocess(landmarks)
+        with Profiler("PoseAnalysisProcess"):
+            fv = self.preprocess(landmarks)
 
-        # maintain rolling window
-        self.memory.append(fv)
-        self.center_memory.append(bbox_feature)
-        if len(self.memory) > self.memory_window_size:
-            self.memory.pop(0)
-            self.center_memory.pop(0)
-        while len(self.memory) < self.memory_window_size:
+            # maintain rolling window
             self.memory.append(fv)
             self.center_memory.append(bbox_feature)
+            if len(self.memory) > self.memory_window_size:
+                self.memory.pop(0)
+                self.center_memory.pop(0)
+            while len(self.memory) < self.memory_window_size:
+                self.memory.append(fv)
+                self.center_memory.append(bbox_feature)
 
-        tag = self._infer_tag(np.expand_dims(np.asarray(self.memory, np.float32), 0))
-        com_y = self.center_memory[len(self.center_memory) // 2]
-        self._postprocess(tag, frame_id, com_y, timestamp, bbox)
+            tag = self._infer_tag(np.expand_dims(np.asarray(self.memory, np.float32), 0))
+            com_y = self.center_memory[len(self.center_memory) // 2]
+            self._postprocess(tag, frame_id, com_y, timestamp, bbox)
         return self.rep_count, tag
 
     # ------------------------------------------------------------------
@@ -246,17 +247,19 @@ class PoseAnalysisModel:
     # ------------------------------------------------------------------
 
     def preprocess(self, lms: np.ndarray):
-        if lms.size == 0:
-            return np.zeros(self.pose_size, np.float32)
-        centered = lms - lms.mean(0)
-        self.factor_xy = self.beta * self.factor_xy + (1 - self.beta) * np.max(np.abs(centered), 0)
-        self.factor_xy[self.factor_xy == 0] = 1
-        norm = centered / self.factor_xy
-        norm[..., -1] = lms[..., -1]
+        with Profiler("PoseAnalysisPreprocess"):
+            if lms.size == 0:
+                return np.zeros(self.pose_size, np.float32)
+            centered = lms - lms.mean(0)
+            self.factor_xy = self.beta * self.factor_xy + (1 - self.beta) * np.max(np.abs(centered), 0)
+            self.factor_xy[self.factor_xy == 0] = 1
+            norm = centered / self.factor_xy
+            norm[..., -1] = lms[..., -1]
         return np.concatenate([norm.flatten(), self._calculate_features(lms)]).astype(np.float32)
 
     def _infer_tag(self, window: np.ndarray):
-        return int(np.argmax(self.session.run(None, {self.input_name: window})[0], 1)[0])
+        with Profiler("PoseAnalysisInfer"):
+            return int(np.argmax(self.session.run(None, {self.input_name: window})[0], 1)[0])
 
     # ------------------------------------------------------------------
     # FSM / POST-PROCESS
@@ -270,76 +273,77 @@ class PoseAnalysisModel:
         A “noise gate” keeps everything Unknown/Unlabeled until the first
         required label `pose_sequence[0]` appears.
         """
-        # ─── 0. Noise gate ──────────────────────────────────────────
-        if not getattr(self, "_seen_first_label", False):
-            if tag != self.pose_sequence[0]:
-                # record *consistent* dummy rows so tag & COM stay aligned
-                self.tag_memory_history.append(self.revert_label_descriptions["Unknown"])
-                self.center_mass_memory.append(com)
-                self.timestamp_memory.append(ts)
-                self.frame_id_memory.append(fid)
-                self.bbox_memory.append(bbox)
-                self.debug_memory.append(
-                    [self.revert_label_descriptions["Unknown"], com]
-                )
+        with Profiler("PoseAnalysisPostprocess"):
+            # ─── 0. Noise gate ──────────────────────────────────────────
+            if not getattr(self, "_seen_first_label", False):
+                if tag != self.pose_sequence[0]:
+                    # record *consistent* dummy rows so tag & COM stay aligned
+                    self.tag_memory_history.append(self.revert_label_descriptions["Unknown"])
+                    self.center_mass_memory.append(com)
+                    self.timestamp_memory.append(ts)
+                    self.frame_id_memory.append(fid)
+                    self.bbox_memory.append(bbox)
+                    self.debug_memory.append(
+                        [self.revert_label_descriptions["Unknown"], com]
+                    )
+                    return
+                # first real label observed: open the gate
+                self._seen_first_label = True
+
+            # ─── 1. Roll traces ─────────────────────────────────────────
+            self.tag_memory_history.append(tag)
+            self.center_mass_memory.append(com)
+            self.timestamp_memory.append(ts)
+            self.frame_id_memory.append(fid)
+            self.debug_memory.append([tag, com])
+            self.bbox_memory.append(bbox)
+
+            if len(self.tag_memory_history) < self.state_threshold:
                 return
-            # first real label observed: open the gate
-            self._seen_first_label = True
 
-        # ─── 1. Roll traces ─────────────────────────────────────────
-        self.tag_memory_history.append(tag)
-        self.center_mass_memory.append(com)
-        self.timestamp_memory.append(ts)
-        self.frame_id_memory.append(fid)
-        self.debug_memory.append([tag, com])
-        self.bbox_memory.append(bbox)
+            cur = max(set(self.tag_memory_history[-self.state_threshold:]),
+                      key=self.tag_memory_history[-self.state_threshold:].count)
 
-        if len(self.tag_memory_history) < self.state_threshold:
-            return
+            if cur == self.previous_tag:
+                return
+            self.previous_tag = cur
 
-        cur = max(set(self.tag_memory_history[-self.state_threshold:]),
-                  key=self.tag_memory_history[-self.state_threshold:].count)
+            rest_ids = self.rest_ids
+            expected = self.pose_sequence[self.sequence_index]
 
-        if cur == self.previous_tag:
-            return
-        self.previous_tag = cur
+            # --- collecting sequence -------------------------------------
+            if not self.waiting_for_exit:
+                if cur == expected:
+                    self.sequence_index += 1
+                    if self.sequence_index == len(self.pose_sequence):
+                        # entered last phase – now wait to leave it
+                        self.sequence_index = len(self.pose_sequence) - 1
+                        self.waiting_for_exit = True
+                        self.invalid_transition_counter = 0
+                elif cur == self.pose_sequence[0]:
+                    self.sequence_index = 1
+                elif cur in rest_ids:
+                    pass
+                else:
+                    self.sequence_index = 0
 
-        rest_ids = self.rest_ids
-        expected = self.pose_sequence[self.sequence_index]
-
-        # --- collecting sequence -------------------------------------
-        if not self.waiting_for_exit:
-            if cur == expected:
-                self.sequence_index += 1
-                if self.sequence_index == len(self.pose_sequence):
-                    # entered last phase – now wait to leave it
-                    self.sequence_index = len(self.pose_sequence) - 1
-                    self.waiting_for_exit = True
-                    self.invalid_transition_counter = 0
-            elif cur == self.pose_sequence[0]:
-                self.sequence_index = 1
-            elif cur in rest_ids:
-                pass
+            # --- waiting to exit last phase ------------------------------
             else:
-                self.sequence_index = 0
-
-        # --- waiting to exit last phase ------------------------------
-        else:
-            if cur == self.pose_sequence[-1]:
-                # still in the last active phase
-                self.invalid_transition_counter += 1
-                if self.invalid_transition_counter >= self.max_invalid_transitions:
-                    self._reset_cycle_buffers()  # abort
-            elif cur in rest_ids:
-                # ► we left the last phase into Rest ⇒ complete rep
-                self._handle_finished_cycle()
-                self.waiting_for_exit = False
-                self.sequence_index = 0 if cur in rest_ids else 1
-            else:
-                # left last phase into some other valid label
-                self._handle_finished_cycle()
-                self.waiting_for_exit = False
-                self.sequence_index = 1 if cur == self.pose_sequence[0] else 0
+                if cur == self.pose_sequence[-1]:
+                    # still in the last active phase
+                    self.invalid_transition_counter += 1
+                    if self.invalid_transition_counter >= self.max_invalid_transitions:
+                        self._reset_cycle_buffers()  # abort
+                elif cur in rest_ids:
+                    # ► we left the last phase into Rest ⇒ complete rep
+                    self._handle_finished_cycle()
+                    self.waiting_for_exit = False
+                    self.sequence_index = 0 if cur in rest_ids else 1
+                else:
+                    # left last phase into some other valid label
+                    self._handle_finished_cycle()
+                    self.waiting_for_exit = False
+                    self.sequence_index = 1 if cur == self.pose_sequence[0] else 0
 
     # ------------------------------------------------------------------
     # REP EXTRACTION / METRICS
