@@ -1,0 +1,149 @@
+import logging
+from pathlib import Path
+from time import strftime
+from typing import Dict, Any, Optional
+
+import numpy as np
+import torch
+import yaml
+from sklearn.metrics import precision_recall_fscore_support
+from torch import nn, optim
+from torch.utils.tensorboard import SummaryWriter
+from tqdm import tqdm
+
+from exercise_state_prediction.data_loaders.data_loader_factory import DataLoaderFactory
+from exercise_state_prediction.models.model_factory import ModelFactory
+from utils.logging_utils import get_logger
+from utils.profiler import Profiler
+
+
+class ModelTrainer:
+    def __init__(self, cfg: Dict[str, Any]):
+        self._debug = cfg.get("debug", True)
+        experiment_name = f"{strftime('%Y-%m-%d_%H-%M-%S')}_{cfg['experiment_name']}"
+        self._output_path = Path(cfg["output_path"]) / experiment_name
+        self._output_path.mkdir(parents=True, exist_ok=True)
+        if cfg["device"] == "cuda":
+            assert torch.cuda.is_available(), "Cuda unavailable"
+            self._device = torch.device("cuda")
+        else:
+            self._device = torch.device("cpu")
+        self._logger = get_logger("model_trainer", log_dir= self._output_path / "logs",
+                                  level=logging.DEBUG if self._debug else logging.INFO)
+        self._data_loader_train, self._data_loader_val = DataLoaderFactory.create_train_data_loaders(
+            cfg=cfg["data_loaders"], debug=self._debug,
+            logger=self._logger)
+        self._model = ModelFactory.create_model(cfg["model"], device=self._device)
+
+        self._tensorboard_log_dir = Path(cfg["tensorboard_path"]) /experiment_name
+        self._tensorboard_log_dir.mkdir(parents=True, exist_ok=True)
+        self._summary_writer = SummaryWriter(log_dir=self._tensorboard_log_dir.as_posix())
+        self._label_mapping = cfg["label_mapping"]
+
+        self._loss_fn = nn.CrossEntropyLoss(ignore_index=-1)
+        self._optimizer = optim.Adam(self._model.parameters(), lr=cfg["optimizer"]["lr"])
+        self._epochs = cfg["epochs"]
+
+    def train(self):
+        best_val_accuracy = 0.0
+        best_epoch = None
+        for epoch in tqdm(range(self._epochs)):
+            with Profiler(f"Epoch_Train"):
+                self._run_train_epoch(epoch)
+
+            with Profiler(f"Epoch_Val"):
+                val_accuracy = self._run_val_epoch(epoch)
+
+            if val_accuracy > best_val_accuracy:
+                self._logger.info(f"New best validation accuracy: {val_accuracy:.4f} (previous best: {best_val_accuracy:.4f})")
+                best_val_accuracy = val_accuracy
+                self._save_best_model(best_epoch=epoch, best_epoch_prev=best_epoch)
+                best_epoch = epoch
+
+        Profiler.print()
+        self._summary_writer.close()
+
+
+    def _run_train_epoch(self, epoch: int):
+        self._model.train()
+        n_correct = 0
+        n_total = 0
+        loss_sum = 0
+        self._data_loader_train.dataset.preprocess_epoch()
+        for windows, labels, vid_names, frame_idxs in tqdm(self._data_loader_train, total=len(self._data_loader_train),
+                                                           desc="Train Epoch"):
+            self._optimizer.zero_grad()
+            windows = windows.to(self._device)
+            labels = labels.to(self._device)
+
+            outputs = self._model(windows)
+            _, preds = outputs.max(1)
+            loss = self._loss_fn(outputs, labels)
+            loss.backward()
+            self._optimizer.step()
+            loss_sum += loss.item() * labels.size(0)
+            n_correct += (preds == labels).sum().item()
+            n_total += labels.size(0)
+
+        epoch_loss = loss_sum / n_total
+        epoch_accuracy = n_correct / n_total
+        self._summary_writer.add_scalar("loss/train", epoch_loss, epoch)
+        self._summary_writer.add_scalar("accuracy/train", epoch_accuracy, epoch)
+
+    def _run_val_epoch(self, epoch: int):
+        self._model.eval()
+        n_correct = 0
+        n_total = 0
+        loss_sum = 0
+        all_preds = []
+        all_labels = []
+        for windows, labels, vid_names, frame_idxs in tqdm(self._data_loader_val, total=len(self._data_loader_val),
+                                                           desc="Val Epoch"):
+            windows = windows.to(self._device)
+            labels = labels.to(self._device)
+
+            with torch.no_grad():
+                outputs = self._model(windows)
+                loss = self._loss_fn(outputs, labels)
+            _, preds = outputs.max(1)
+            loss_sum += loss.item() * labels.size(0)
+            n_correct += (preds == labels).sum().item()
+            n_total += labels.size(0)
+            all_preds.extend(preds.cpu().tolist())
+            all_labels.extend(labels.cpu().tolist())
+
+        epoch_loss = loss_sum / n_total
+        epoch_accuracy = n_correct / n_total
+        all_preds = np.array(all_preds)
+        all_labels = np.array(all_labels)
+        precision, recall, fscore, _ = precision_recall_fscore_support(y_true=all_labels, y_pred=all_preds,
+                                                                          average=None)
+        unique_labels = [self._label_mapping[i_label] for i_label in sorted(list(set(all_labels) | set(all_preds)))]
+        self._summary_writer.add_scalar("loss/val", epoch_loss, epoch)
+        self._summary_writer.add_scalar("accuracy/val", epoch_accuracy, epoch)
+        for label, precision, recall, fscore in zip(unique_labels, precision, recall, fscore):
+            self._summary_writer.add_scalar(f"precision/{label}", precision, epoch)
+            self._summary_writer.add_scalar(f"recall/{label}", recall, epoch)
+            self._summary_writer.add_scalar(f"fscore/{label}", fscore, epoch)
+
+        return epoch_accuracy
+
+    def _save_best_model(self, best_epoch: int, best_epoch_prev: Optional[int]):
+        if best_epoch_prev is not None:
+            best_model_path = self._output_path / f"best_model_epoch_{best_epoch_prev}.pth"
+            if best_model_path.exists():
+                best_model_path.unlink()
+        best_model_path = self._output_path / f"best_model_epoch_{best_epoch}.pth"
+        torch.save(self._model.state_dict(), best_model_path)
+
+
+def main():
+    with open("model_trainer.yaml", 'r') as f:
+        config = yaml.safe_load(f)
+    model_trainer = ModelTrainer(config)
+    model_trainer.train()
+
+
+if __name__ == "__main__":
+    main()
+

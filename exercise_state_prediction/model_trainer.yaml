@@ -1,0 +1,127 @@
+device: cpu
+tensorboard_path: '/Users/daniel/tensorboard'
+output_path: '/Users/daniel/experiments'
+experiment_name: 'sanity'
+epochs: 100
+data_loaders:
+  data_cache_path: "/Users/daniel/experiments/1/data_cache.json"
+  data_split_path: "/Users/daniel/experiments/1/new_squat/data_split.json"
+  window_size: 16
+  stride: 1
+  label_strategy: "middle"
+  batch_size: 1
+  subset_size: null # 100
+  feature_extractor:
+    beta: 0.1
+    pose_size: 51
+    features_cfg:
+      - type: angle
+        points: [ 5, 7, 9 ]
+        dimension: 2
+      - type: angle
+        points: [ 6, 8, 10 ]
+        dimension: 2
+      - type: angle
+        points: [ 7, 5, 11 ]
+        dimension: 2
+      - type: angle
+        points: [ 7, 5, 6 ]
+        dimension: 2
+      - type: angle
+        points: [ 8, 6, 10 ]
+        dimension: 2
+      - type: angle
+        points: [ 8, 6, 5 ]
+        dimension: 2
+      - type: angle
+        points: [ 11, 13, 15 ]
+        dimension: 2
+      - type: angle
+        points: [ 12, 14, 16 ]
+        dimension: 2
+      - type: angle
+        points: [ 12, 11, 13 ]
+        dimension: 2
+      - type: angle
+        points: [ 5, 11, 13 ]
+        dimension: 2
+      - type: angle
+        points: [ 11, 12, 14 ]
+        dimension: 2
+      - type: angle
+        points: [ 6, 12, 14 ]
+        dimension: 2
+      - type: distance
+        points: [ 9, 10 ]
+        dimension: 2
+      - type: distance
+        points: [ 13, 14 ]
+        dimension: 2
+      - type: distance
+        points: [ 15, 16 ]
+        dimension: 2
+      - type: distance
+        points: [ 5, 6 ]
+        dimension: 2
+      - type: distance
+        points: [ 11, 12 ]
+        dimension: 2
+      - type: distance
+        points: [ 5, 11 ]
+        dimension: 2
+      - type: distance
+        points: [ 6, 12 ]
+        dimension: 2
+      - type: point_to_line_distance
+        points: [ 5, 6, 12 ]
+        dimension: 2
+      - type: point_to_line_distance
+        points: [ 5, 6, 11 ]
+        dimension: 2
+      - type: point_to_line_distance
+        points: [ 6, 12, 8 ]
+        dimension: 2
+      - type: point_to_line_distance
+        points: [ 5, 11, 7 ]
+        dimension: 2
+      - type: line_distance
+        points: [ 5, 9, 6, 10 ]
+        dimension: 2
+      - type: line_distance
+        points: [ 5, 7, 6, 8 ]
+        dimension: 2
+      - type: line_distance
+        points: [ 12, 14, 11, 13 ]
+        dimension: 2
+      - type: line_distance
+        points: [ 12, 16, 11, 15 ]
+        dimension: 2
+      - type: angle
+        points: [ 11, 5, 6 ]
+        dimension: 2
+      - type: angle
+        points: [ 12, 5, 6 ]
+        dimension: 2
+      - type: point_to_line_distance
+        points: [ 11, 5, 6 ]
+        dimension: 2
+      - type: point_to_line_distance
+        points: [ 12, 5, 6 ]
+        dimension: 2
+
+model:
+  input_size: 82
+  hidden_size: 100
+  num_classes: 5
+
+label_mapping:
+    -1: "Unknown"
+    0: "Unlabeled"
+    1: "Rest up"
+    2: "Going Up"
+    3: "Rest down"
+    4: "Going Down"
+    5: "Special"
+
+optimizer:
+  lr: 0.00001
