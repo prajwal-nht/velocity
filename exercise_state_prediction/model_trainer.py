@@ -13,6 +13,7 @@ from torch.utils.tensorboard import SummaryWriter
 from tqdm import tqdm
 
 from exercise_state_prediction.data_loaders.data_loader_factory import DataLoaderFactory
+from exercise_state_prediction.lr_schedulers.lr_scheduler_factory import LRSchedulerFactory
 from exercise_state_prediction.models.model_factory import ModelFactory
 from exercise_state_prediction.optimizers.optimizer_factory import OptimizerFactory
 from utils.logging_utils import get_logger
@@ -47,6 +48,7 @@ class ModelTrainer:
 
         self._loss_fn = nn.CrossEntropyLoss(ignore_index=-1)
         self._optimizer = OptimizerFactory.create_optimizer(cfg["optimizer"], self._model)
+        self._lr_scheduler = LRSchedulerFactory.create(cfg["lr_scheduler"], self._optimizer)
         self._epochs = cfg["epochs"]
 
     def train(self):
@@ -64,6 +66,9 @@ class ModelTrainer:
                 best_val_accuracy = val_accuracy
                 self._save_best_model(best_epoch=epoch, best_epoch_prev=best_epoch)
                 best_epoch = epoch
+
+            self._summary_writer.add_scalar("lr", self._optimizer.param_groups[0]["lr"], epoch)
+            self._lr_scheduler.step()
 
         Profiler.print()
         self._summary_writer.close()

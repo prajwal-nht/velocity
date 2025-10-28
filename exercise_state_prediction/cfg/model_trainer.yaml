@@ -1,5 +1,6 @@
 defaults:
   - optimizer: adam
+  - lr_scheduler: constant
   - label_mapping: default
   - model: gru
   - data_loaders: data_loaders
