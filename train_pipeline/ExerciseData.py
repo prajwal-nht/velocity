@@ -123,31 +123,30 @@ class VideoPosePipeline:
         return np.array(all_skeletons), np.array(all_labels), np.array(all_bboxes), np.array(all_coms)
 
 
-def process_video(video_path, csv_path, pipeline):
+def process_video(video_path, csv_path, pipeline, metadata_only: bool = False):
     """
     Uses pipeline to get skeleton for each frame, plus label. Then
     retrieves metadata like frame_width, fps, etc.
     """
     pipeline.logger.info(f"[process_video] Processing video={video_path}")
+    video_dict = {}
     with Profiler("ProcessVideo"):
-        skeletons, labels, bboxes, coms = pipeline.run_on_video(video_path, csv_path)
+        if not metadata_only:
+            video_dict["skeletons"], video_dict["labels"], video_dict["bboxes"], video_dict[
+                "coms"] = pipeline.run_on_video(video_path, csv_path)
         # Retrieve some metadata if needed
         cap = cv2.VideoCapture(video_path)
-        frame_width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
+        video_dict["frame_width"] = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
+        video_dict["frame_height"] = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+        video_dict["fps"] = int(cap.get(cv2.CAP_PROP_FPS))
         fps = int(cap.get(cv2.CAP_PROP_FPS))
         cap.release()
 
-    return {
-        "skeletons": skeletons,
-        "labels": labels,
-        "bboxes": bboxes,
-        "coms": coms,
-        "frame_width": frame_width,
-        "fps": fps
-    }
+    return video_dict
 
 
-def load_data(data_dir, pipeline, max_files: Optional[int] = None, run_pipeline: bool = True):
+def load_data(data_dir, pipeline, max_files: Optional[int] = None, run_pipeline: bool = True,
+              metadata_only: bool = False):
     """
     Creates or loads data_cache.json,
     calls process_video(...) with the given pipeline for each new video.
@@ -172,7 +171,7 @@ def load_data(data_dir, pipeline, max_files: Optional[int] = None, run_pipeline:
                 if not csv_path.is_file():
                     logger.warning(f"Missing {csv_path} - skipping")
                     continue
-                data_dict_for_vid = process_video(file_path.as_posix(), csv_path, pipeline)
+                data_dict_for_vid = process_video(file_path.as_posix(), csv_path, pipeline, metadata_only=metadata_only)
                 with open(file_path.with_suffix(".pkl"), 'wb') as f:
                     pickle.dump(data_dict_for_vid, f)
                 data_dict[file_path.relative_to(data_dir).as_posix()] = data_dict_for_vid
