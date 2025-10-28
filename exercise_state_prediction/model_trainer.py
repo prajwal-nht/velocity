@@ -1,11 +1,12 @@
 import logging
 from pathlib import Path
-from time import strftime
 from typing import Dict, Any, Optional
 
+import hydra
 import numpy as np
 import torch
 import yaml
+from omegaconf import OmegaConf
 from sklearn.metrics import precision_recall_fscore_support
 from torch import nn, optim
 from torch.utils.tensorboard import SummaryWriter
@@ -21,8 +22,7 @@ from utils.profiler import Profiler
 class ModelTrainer:
     def __init__(self, cfg: Dict[str, Any]):
         self._debug = cfg.get("debug", True)
-        experiment_name = f"{strftime('%Y-%m-%d_%H-%M-%S')}_{cfg['experiment_name']}"
-        self._output_path = Path(cfg["output_path"]) / experiment_name
+        self._output_path = Path(cfg["output_path"])
         self._output_path.mkdir(parents=True, exist_ok=True)
         self._logger = get_logger("model_trainer", log_dir= self._output_path / "logs",
                                   level=logging.DEBUG if self._debug else logging.INFO)
@@ -40,7 +40,7 @@ class ModelTrainer:
             logger=self._logger)
         self._model = ModelFactory.create_model(cfg["model"], device=self._device)
 
-        self._tensorboard_log_dir = Path(cfg["tensorboard_path"]) /experiment_name
+        self._tensorboard_log_dir = Path(cfg["tensorboard_path"])
         self._tensorboard_log_dir.mkdir(parents=True, exist_ok=True)
         self._summary_writer = SummaryWriter(log_dir=self._tensorboard_log_dir.as_posix())
         self._label_mapping = cfg["label_mapping"]
@@ -142,10 +142,11 @@ class ModelTrainer:
         torch.save(self._model.state_dict(), best_model_path)
 
 
-def main():
-    with open("model_trainer.yaml", 'r') as f:
-        config = yaml.safe_load(f)
-    model_trainer = ModelTrainer(config)
+@hydra.main(config_name="model_trainer", config_path="cfg")
+def main(cfg):
+    # with open("model_trainer.yaml", 'r') as f:
+    #     config = yaml.safe_load(f)
+    model_trainer = ModelTrainer(OmegaConf.to_container(cfg, resolve=True))
     model_trainer.train()
 
 

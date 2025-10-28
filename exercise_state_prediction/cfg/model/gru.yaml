@@ -1,0 +1,4 @@
+type: gru
+input_size: 82
+hidden_size: 100
+num_classes: 5
