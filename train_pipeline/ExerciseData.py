@@ -161,7 +161,7 @@ def load_data(data_dir, pipeline, max_files: Optional[int] = None, run_pipeline:
     if n_files < max_files:
         for file_path in data_dir.rglob("*"):
             if file_path.suffix.lower() in ['.mp4', '.avi', '.mov']:
-                pickle_file_path = file_path.with_suffix(".pkl")
+                pickle_file_path = file_path.parent / f"{file_path.stem}_metadata.pkl" if metadata_only else file_path.with_suffix(".pkl")
                 if pickle_file_path.is_file():
                     with open(pickle_file_path, 'rb') as f:
                         data_dict_for_vid = pickle.load(f)
@@ -172,7 +172,7 @@ def load_data(data_dir, pipeline, max_files: Optional[int] = None, run_pipeline:
                     logger.warning(f"Missing {csv_path} - skipping")
                     continue
                 data_dict_for_vid = process_video(file_path.as_posix(), csv_path, pipeline, metadata_only=metadata_only)
-                with open(file_path.with_suffix(".pkl"), 'wb') as f:
+                with open(pickle_file_path, 'wb') as f:
                     pickle.dump(data_dict_for_vid, f)
                 data_dict[file_path.relative_to(data_dir).as_posix()] = data_dict_for_vid
                 n_files += 1
