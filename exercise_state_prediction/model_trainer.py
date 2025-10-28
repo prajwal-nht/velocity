@@ -24,13 +24,15 @@ class ModelTrainer:
         experiment_name = f"{strftime('%Y-%m-%d_%H-%M-%S')}_{cfg['experiment_name']}"
         self._output_path = Path(cfg["output_path"]) / experiment_name
         self._output_path.mkdir(parents=True, exist_ok=True)
-        if cfg["device"] == "cuda":
-            assert torch.cuda.is_available(), "Cuda unavailable"
-            self._device = torch.device("cuda")
-        else:
-            self._device = torch.device("cpu")
         self._logger = get_logger("model_trainer", log_dir= self._output_path / "logs",
                                   level=logging.DEBUG if self._debug else logging.INFO)
+        if cfg["device"] == "cuda":
+            assert torch.cuda.is_available(), "Cuda unavailable"
+            self._logger.info("Running on GPU")
+            self._device = torch.device("cuda")
+        else:
+            self._logger.info("Running on CPU")
+            self._device = torch.device("cpu")
         self._data_loader_train, self._data_loader_val = DataLoaderFactory.create_train_data_loaders(
             cfg=cfg["data_loaders"], debug=self._debug,
             logger=self._logger)
