@@ -71,7 +71,7 @@ class ExerciseData(Dataset):
         self.window_size = window_size
         self.stride = stride
 
-        self._feature_extractor = FeatureExtractorEngineered(**feature_extractor_cfg)
+        self._feature_extractor = FeatureExtractorEngineered(**feature_extractor_cfg, logger=self.logger)
 
         self.video_keys = list(self.data_cache.keys())
         self.video_windows = []
@@ -95,6 +95,7 @@ class ExerciseData(Dataset):
                 skeletons = np.array(vdata["skeletons"], dtype=np.float32)  # shape (#frames,17,3)
                 labels = np.array(vdata["labels"], dtype=np.int32)
                 frame_width = vdata["frame_width"]
+                frame_height = vdata["frame_height"]
                 fps = vdata["fps"]
 
                 # Apply augmentations only for training
@@ -112,7 +113,8 @@ class ExerciseData(Dataset):
 
                 # Convert skeletons to feature vectors
                 feature_vectors = np.array(
-                    [self._feature_extractor.extract(np.array(landmarks)) for landmarks in skeletons],
+                    [self._feature_extractor.extract(np.array(landmarks), frame_width=frame_width,
+                                                     frame_height=frame_height) for landmarks in skeletons],
                     dtype=np.float32)  # (#frames, pose_size)
 
                 # Create windows

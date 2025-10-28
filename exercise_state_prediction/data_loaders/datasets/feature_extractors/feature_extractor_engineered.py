@@ -1,23 +1,37 @@
-from typing import Dict, List, Any
+from logging import Logger
+from typing import Dict, List, Any, Optional, Union
 
 import numpy as np
 
 
 class FeatureExtractorEngineered:
-    def __init__(self, beta: float, pose_size: int, features_cfg: List[Dict[str, Any]]):
+    def __init__(self, beta: float, pose_size: int, features_cfg: List[Dict[str, Any]], use_ema_norm: bool, logger: Logger):
+        self._logger = logger
         self._beta = beta
         self._pose_size = pose_size + len(features_cfg)
         self._features_cfg = features_cfg
-        self._factor_xy = np.ones(3)
+        if use_ema_norm:
+            self._logger.info("Using ema-norm")
+            self._use_ema_norm = True
+            self._factor_xy = np.ones(3)
+        else:
+            self._logger.info("Normalizing using frame size")
+            self._use_ema_norm = False
+            self._factor_xy = None
 
-    def extract(self, lms: np.ndarray):
-        if lms.size == 0:
-            return np.zeros(self._pose_size, np.float32)
-        centered = lms - lms.mean(0)
-        self._factor_xy = self._beta * self._factor_xy + (1 - self._beta) * np.max(np.abs(centered), 0)
-        self._factor_xy[self._factor_xy == 0] = 1
-        norm = centered / self._factor_xy
-        norm[..., -1] = lms[..., -1]
+    def extract(self, lms: np.ndarray, frame_width: Optional[Union[float, int]], frame_height: Optional[Union[float, int]],):
+        if self._use_ema_norm:
+            if lms.size == 0:
+                return np.zeros(self._pose_size, np.float32)
+            centered = lms - lms.mean(0)
+            self._factor_xy = self._beta * self._factor_xy + (1 - self._beta) * np.max(np.abs(centered), 0)
+            self._factor_xy[self._factor_xy == 0] = 1
+            norm = centered / self._factor_xy
+            norm[..., -1] = lms[..., -1]
+        else:
+            assert frame_width is not None and frame_height is not None, "Must have frame height and width"
+            norm = lms.copy()
+            norm[..., :2] /= np.array([frame_width, frame_height])
         return np.concatenate([norm.flatten(), self._calculate_features(lms)]).astype(np.float32)
 
 

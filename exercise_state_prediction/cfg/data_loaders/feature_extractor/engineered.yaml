@@ -1,5 +1,6 @@
 beta: 0.1
 pose_size: 51
+use_ema_norm: true
 features_cfg:
   - type: angle
     points: [ 5, 7, 9 ]
