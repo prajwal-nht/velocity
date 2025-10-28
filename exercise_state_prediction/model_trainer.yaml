@@ -124,4 +124,5 @@ label_mapping:
     5: "Special"
 
 optimizer:
+  type: "adam"
   lr: 0.00001

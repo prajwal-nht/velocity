@@ -13,6 +13,7 @@ from tqdm import tqdm
 
 from exercise_state_prediction.data_loaders.data_loader_factory import DataLoaderFactory
 from exercise_state_prediction.models.model_factory import ModelFactory
+from exercise_state_prediction.optimizers.optimizer_factory import OptimizerFactory
 from utils.logging_utils import get_logger
 from utils.profiler import Profiler
 
@@ -41,7 +42,7 @@ class ModelTrainer:
         self._label_mapping = cfg["label_mapping"]
 
         self._loss_fn = nn.CrossEntropyLoss(ignore_index=-1)
-        self._optimizer = optim.Adam(self._model.parameters(), lr=cfg["optimizer"]["lr"])
+        self._optimizer = OptimizerFactory.create_optimizer(cfg["optimizer"], self._model)
         self._epochs = cfg["epochs"]
 
     def train(self):
