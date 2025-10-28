@@ -26,6 +26,8 @@ class ModelTrainer:
         self._output_path.mkdir(parents=True, exist_ok=True)
         self._logger = get_logger("model_trainer", log_dir= self._output_path / "logs",
                                   level=logging.DEBUG if self._debug else logging.INFO)
+        with open(self._output_path / "config.yaml", "w") as f:
+            yaml.dump(cfg, f)
         if cfg["device"] == "cuda":
             assert torch.cuda.is_available(), "Cuda unavailable"
             self._logger.info("Running on GPU")
