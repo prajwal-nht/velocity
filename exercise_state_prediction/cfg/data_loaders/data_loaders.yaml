@@ -1,0 +1,10 @@
+defaults:
+  - feature_extractor: engineered
+
+data_cache_path: ${oc.env:DATA_CACHE_PATH}
+data_split_path: ${oc.env:DATA_SPLIT_PATH}
+window_size: 16
+stride: 1
+label_strategy: "middle"
+batch_size: 32
+subset_size: null

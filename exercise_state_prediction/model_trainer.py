@@ -1,17 +1,19 @@
 import logging
 from pathlib import Path
-from time import strftime
 from typing import Dict, Any, Optional
 
+import hydra
 import numpy as np
 import torch
 import yaml
+from omegaconf import OmegaConf
 from sklearn.metrics import precision_recall_fscore_support
 from torch import nn, optim
 from torch.utils.tensorboard import SummaryWriter
 from tqdm import tqdm
 
 from exercise_state_prediction.data_loaders.data_loader_factory import DataLoaderFactory
+from exercise_state_prediction.lr_schedulers.lr_scheduler_factory import LRSchedulerFactory
 from exercise_state_prediction.models.model_factory import ModelFactory
 from exercise_state_prediction.optimizers.optimizer_factory import OptimizerFactory
 from utils.logging_utils import get_logger
@@ -21,8 +23,7 @@ from utils.profiler import Profiler
 class ModelTrainer:
     def __init__(self, cfg: Dict[str, Any]):
         self._debug = cfg.get("debug", True)
-        experiment_name = f"{strftime('%Y-%m-%d_%H-%M-%S')}_{cfg['experiment_name']}"
-        self._output_path = Path(cfg["output_path"]) / experiment_name
+        self._output_path = Path(cfg["output_path"])
         self._output_path.mkdir(parents=True, exist_ok=True)
         self._logger = get_logger("model_trainer", log_dir= self._output_path / "logs",
                                   level=logging.DEBUG if self._debug else logging.INFO)
@@ -40,13 +41,14 @@ class ModelTrainer:
             logger=self._logger)
         self._model = ModelFactory.create_model(cfg["model"], device=self._device)
 
-        self._tensorboard_log_dir = Path(cfg["tensorboard_path"]) /experiment_name
+        self._tensorboard_log_dir = Path(cfg["tensorboard_path"])
         self._tensorboard_log_dir.mkdir(parents=True, exist_ok=True)
         self._summary_writer = SummaryWriter(log_dir=self._tensorboard_log_dir.as_posix())
         self._label_mapping = cfg["label_mapping"]
 
         self._loss_fn = nn.CrossEntropyLoss(ignore_index=-1)
         self._optimizer = OptimizerFactory.create_optimizer(cfg["optimizer"], self._model)
+        self._lr_scheduler = LRSchedulerFactory.create(cfg["lr_scheduler"], self._optimizer)
         self._epochs = cfg["epochs"]
 
     def train(self):
@@ -64,6 +66,9 @@ class ModelTrainer:
                 best_val_accuracy = val_accuracy
                 self._save_best_model(best_epoch=epoch, best_epoch_prev=best_epoch)
                 best_epoch = epoch
+
+            self._summary_writer.add_scalar("lr", self._optimizer.param_groups[0]["lr"], epoch)
+            self._lr_scheduler.step()
 
         Profiler.print()
         self._summary_writer.close()
@@ -142,10 +147,11 @@ class ModelTrainer:
         torch.save(self._model.state_dict(), best_model_path)
 
 
-def main():
-    with open("model_trainer.yaml", 'r') as f:
-        config = yaml.safe_load(f)
-    model_trainer = ModelTrainer(config)
+@hydra.main(config_name="model_trainer", config_path="cfg")
+def main(cfg):
+    # with open("model_trainer.yaml", 'r') as f:
+    #     config = yaml.safe_load(f)
+    model_trainer = ModelTrainer(OmegaConf.to_container(cfg, resolve=True))
     model_trainer.train()
 
 
