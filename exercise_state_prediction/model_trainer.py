@@ -16,6 +16,7 @@ from exercise_state_prediction.data_loaders.data_loader_factory import DataLoade
 from exercise_state_prediction.lr_schedulers.lr_scheduler_factory import LRSchedulerFactory
 from exercise_state_prediction.models.model_factory import ModelFactory
 from exercise_state_prediction.optimizers.optimizer_factory import OptimizerFactory
+from exercise_state_prediction.outputs_aggregators.output_aggregator_factory import OutputAggregatorFactory
 from utils.logging_utils import get_logger
 from utils.profiler import Profiler
 
@@ -71,6 +72,7 @@ class ModelTrainer:
         self._optimizer = OptimizerFactory.create_optimizer(cfg["optimizer"], self._model)
         self._lr_scheduler = LRSchedulerFactory.create(cfg["lr_scheduler"], self._optimizer)
         self._epochs = cfg["epochs"]
+        self._output_aggregator = OutputAggregatorFactory.create(cfg["output_aggregator"])
 
     def train(self):
         best_val_accuracy = 0.0
@@ -108,8 +110,8 @@ class ModelTrainer:
             labels = labels.to(self._device)
 
             outputs = self._model(windows)
-            _, preds = outputs.max(1)
-            loss = self._loss_fn(outputs, labels)
+            _, preds = outputs.max(-1)
+            loss = self._loss_fn(outputs.flatten(end_dim=-2), labels.flatten())
             loss.backward()
             self._optimizer.step()
             loss_sum += loss.item() * labels.size(0)
@@ -123,11 +125,12 @@ class ModelTrainer:
 
     def _run_val_epoch(self, epoch: int):
         self._model.eval()
-        n_correct = 0
         n_total = 0
         loss_sum = 0
-        all_preds = []
         all_labels = []
+        all_outputs = []
+        all_vid_names = []
+        all_frame_idxs = []
         for windows, labels, vid_names, frame_idxs in tqdm(self._data_loader_val, total=len(self._data_loader_val),
                                                            desc="Val Epoch"):
             windows = windows.to(self._device)
@@ -135,18 +138,24 @@ class ModelTrainer:
 
             with torch.no_grad():
                 outputs = self._model(windows)
-                loss = self._loss_fn(outputs, labels)
+                loss = self._loss_fn(outputs.flatten(end_dim=-2), labels.flatten())
             _, preds = outputs.max(1)
             loss_sum += loss.item() * labels.size(0)
-            n_correct += (preds == labels).sum().item()
             n_total += labels.size(0)
-            all_preds.extend(preds.cpu().tolist())
-            all_labels.extend(labels.cpu().tolist())
+            all_outputs.append(nn.functional.softmax(outputs, dim=-1))
+            all_labels.append(labels)
+            all_vid_names.extend(vid_names)
+            all_frame_idxs.append(frame_idxs)
 
+        all_labels = torch.cat(all_labels, dim=0).detach().cpu()
+        all_frame_idxs = torch.cat(all_frame_idxs, dim=0)
+        all_outputs = torch.cat(all_outputs, dim=0).detach().cpu()
+        vid_names, outputs_agg, frame_idxs_agg, labels_agg = self._output_aggregator.agg(all_outputs, all_vid_names, all_frame_idxs, all_labels)
+        all_labels = torch.cat(labels_agg, dim=0).numpy()
+        all_outputs = torch.cat(outputs_agg, dim=0).numpy()
+        all_preds = all_outputs.argmax(-1)
         epoch_loss = loss_sum / n_total
-        epoch_accuracy = n_correct / n_total
-        all_preds = np.array(all_preds)
-        all_labels = np.array(all_labels)
+        epoch_accuracy = (all_preds == all_labels).mean()
         precision, recall, fscore, _ = precision_recall_fscore_support(y_true=all_labels, y_pred=all_preds,
                                                                           average=None)
         unique_labels = [self._label_mapping[i_label] for i_label in sorted(list(set(all_labels) | set(all_preds)))]

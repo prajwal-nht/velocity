@@ -27,4 +27,7 @@ hydra:
 device: cpu
 epochs: 100
 
+output_aggregator:
+    type: mean
+
 
