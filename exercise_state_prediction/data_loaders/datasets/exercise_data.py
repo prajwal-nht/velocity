@@ -27,6 +27,7 @@ def lstm_custom_collate_fn(batch):
     windows_padded = pad_sequence(windows_tensors, batch_first=True, padding_value=0.0)
     # labels_padded = pad_sequence(labels_tensors, batch_first=True, padding_value=-1)
     labels_stacked = torch.stack(labels_tensors, dim=0)
+    frame_idxs_stacked = torch.stack(frame_idxs, dim=0)
 
     # Y_batch is a list of e.g. (W, window_size).
     # We'll pick a single label from each time window based on label_strategy.
@@ -50,7 +51,7 @@ def lstm_custom_collate_fn(batch):
     # # Now we pad that
     # Y_padded = pad_sequence(Y_list, batch_first=True, padding_value=-1)
 
-    return windows_padded, labels_stacked, vid_names, frame_idxs
+    return windows_padded, labels_stacked, list(vid_names), frame_idxs_stacked
 
 
 class ExerciseData(Dataset):
@@ -143,6 +144,7 @@ class ExerciseData(Dataset):
         # Convert to PyTorch tensors
         windows_tensor = torch.tensor(windows, dtype=torch.float32)
         labels_tensor = torch.tensor(labels, dtype=torch.long)
+        frame_idx = torch.tensor(frame_idx, dtype=torch.long) if frame_idx.ndim == 1 else frame_idx
 
         return windows_tensor, labels_tensor, vid_name, frame_idx
 
@@ -171,6 +173,8 @@ class ExerciseData(Dataset):
                 frame_idx = i + window_size
             elif label_strategy == "middle":
                 frame_idx = i + window_size // 2
+            elif label_strategy == "all":
+                frame_idx = list(range(i, i + window_size))
             else:
                 raise ValueError("label_strategy must be 'first', 'last', or 'middle'")
             labels.append(Y[frame_idx])
