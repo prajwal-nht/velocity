@@ -2,7 +2,7 @@ from torch import nn
 
 
 class GRUPredAllSequence(nn.Module):
-    def __init__(self, input_size, hidden_size, num_classes, num_layers=2, dropout_rate=0.5):
+    def __init__(self, input_size, hidden_size, num_classes, num_layers, dropout_rate):
         super().__init__()
         self.gru = nn.GRU(input_size, hidden_size, num_layers=num_layers,
                           batch_first=True, bidirectional=True, dropout=dropout_rate)
