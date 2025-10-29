@@ -8,3 +8,4 @@ stride: 1
 label_strategy: "middle"
 batch_size: 32
 subset_size: null
+norm_features: false

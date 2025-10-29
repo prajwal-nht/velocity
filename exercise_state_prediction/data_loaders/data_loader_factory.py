@@ -49,7 +49,7 @@ class DataLoaderFactory:
                                label_strategy=cfg["label_strategy"],
                                feature_extractor_cfg=cfg["feature_extractor"],
                                augmentations=None, is_train=is_train,
-                               logger=logger, debug=debug)
+                               logger=logger, debug=debug, norm_features=cfg["norm_features"],)
         if cfg.get("subset_size") is not None:
             indices = random.sample(range(len(dataset)), cfg["subset_size"])
             dataset = torch.utils.data.Subset(dataset, indices)

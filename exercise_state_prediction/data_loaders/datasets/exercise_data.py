@@ -57,10 +57,11 @@ class ExerciseData(Dataset):
     def __init__(self, data_cache, window_size, stride,
                  label_strategy: Literal["first", "last", "middle"], feature_extractor_cfg: Dict[str, Any],
                  augmentations=None, is_train=False, logger=None,
-                 debug=False):
+                 debug=False, norm_features: bool = False):
         """
         Initialize the dataset with cached data and optional augmentations.
         """
+        self._norm_features = norm_features
         self._label_strategy = label_strategy
         self.debug = debug
         self.logger = logger or get_logger(__name__, log_dir="logs", level=logging.DEBUG if debug else logging.INFO)
@@ -125,6 +126,9 @@ class ExerciseData(Dataset):
                 self.video_labels.extend(video_labels)
                 self.video_frame_idxs.extend(video_frame_idxs)
                 self.video_names.extend([video_path] * len(video_windows))
+        if self._norm_features:
+            norm_factor = np.abs(np.stack(video_windows, axis=0)).max(axis=(0, 1))
+            self.video_windows = [window / norm_factor for window in video_windows]
 
     def __getitem__(self, index):
         """
