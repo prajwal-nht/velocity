@@ -8,7 +8,8 @@ _EPS = 1e-8
 
 class FeatureExtractorEngineered:
     def __init__(self, beta: float, pose_size: int, features_cfg: List[Dict[str, Any]], logger: Logger,
-                 norm_type: Literal["local", "local_ema", "image_size"]):
+                 norm_type: Literal["local", "local_ema", "image_size"], use_landmarks: bool):
+        self._use_landmarks = use_landmarks
         self._norm_type = norm_type
         self._logger = logger
         self._beta = beta
@@ -23,7 +24,8 @@ class FeatureExtractorEngineered:
             self._use_ema_norm = False
             self._factor_xy = None
 
-    def extract(self, lms: np.ndarray, frame_width: Optional[Union[float, int]], frame_height: Optional[Union[float, int]],):
+    def extract(self, lms: np.ndarray, frame_width: Optional[Union[float, int]],
+                frame_height: Optional[Union[float, int]], ):
         if self._norm_type == "local_ema":
             if lms.size == 0:
                 return np.zeros(self._pose_size, np.float32)
@@ -43,8 +45,9 @@ class FeatureExtractorEngineered:
             assert frame_width is not None and frame_height is not None, "Must have frame height and width"
             norm = lms.copy()
             norm[..., :2] /= np.array([frame_width, frame_height])
-        return np.concatenate([norm.reshape(norm.shape[0], -1), self._calculate_features(lms)], axis=1).astype(np.float32)
-
+        features = np.concatenate([norm.reshape(norm.shape[0], -1), self._calculate_features(lms)], axis=1).astype(
+            np.float32) if self._use_landmarks else self._calculate_features(lms)
+        return features
 
     def _calculate_features(self, lms: np.ndarray):
         feats = []
