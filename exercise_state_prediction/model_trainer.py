@@ -155,7 +155,8 @@ class ModelTrainer:
         all_labels = torch.cat(labels_agg, dim=0)
         all_outputs = torch.cat(outputs_agg, dim=0)
         with torch.no_grad():
-            epoch_loss = F.nll_loss(all_outputs, all_labels)
+            log_probs = (all_outputs.clamp_min(1e-12)).log()
+            epoch_loss = F.nll_loss(log_probs, all_labels)
         all_labels = all_labels.numpy()
         all_outputs = all_outputs.numpy()
         all_preds = all_outputs.argmax(-1)
