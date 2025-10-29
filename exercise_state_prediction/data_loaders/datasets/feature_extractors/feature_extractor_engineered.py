@@ -36,6 +36,7 @@ class FeatureExtractorEngineered:
             centered = lms.copy()
             centered[..., :2] -= lms[..., :2].mean(1, keepdims=True)
             norm_factor = np.abs(centered[..., :2]).max(axis=1, keepdims=True).mean(axis=0, keepdims=True)
+            norm_factor[norm_factor == 0] = 1
             norm = centered
             norm[..., :2] /= norm_factor
         else:
