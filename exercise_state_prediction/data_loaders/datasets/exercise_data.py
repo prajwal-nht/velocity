@@ -128,6 +128,7 @@ class ExerciseData(Dataset):
                 self.video_names.extend([video_path] * len(video_windows))
         if self._norm_features:
             norm_factor = np.abs(np.stack(video_windows, axis=0)).max(axis=(0, 1))
+            norm_factor[norm_factor == 0] = 1.0
             self.video_windows = [window / norm_factor for window in video_windows]
 
     def __getitem__(self, index):
