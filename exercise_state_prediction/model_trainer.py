@@ -10,6 +10,7 @@ from omegaconf import OmegaConf
 from sklearn.metrics import precision_recall_fscore_support
 from torch import nn, optim
 from torch.utils.tensorboard import SummaryWriter
+from torch.nn import functional as F
 from tqdm import tqdm
 
 from exercise_state_prediction.data_loaders.data_loader_factory import DataLoaderFactory
@@ -154,7 +155,7 @@ class ModelTrainer:
         all_labels = torch.cat(labels_agg, dim=0)
         all_outputs = torch.cat(outputs_agg, dim=0)
         with torch.no_grad():
-            epoch_loss = self._loss_fn(all_outputs, all_labels)
+            epoch_loss = F.nll_loss(all_outputs, all_labels)
         all_labels = all_labels.numpy()
         all_outputs = all_outputs.numpy()
         all_preds = all_outputs.argmax(-1)
