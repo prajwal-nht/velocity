@@ -112,10 +112,8 @@ class ExerciseData(Dataset):
                         skeletons, labels = self._adjust_fps(skeletons, labels, fps, target_fps)
 
                 # Convert skeletons to feature vectors
-                feature_vectors = np.array(
-                    [self._feature_extractor.extract(np.array(landmarks), frame_width=frame_width,
-                                                     frame_height=frame_height) for landmarks in skeletons],
-                    dtype=np.float32)  # (#frames, pose_size)
+                feature_vectors = self._feature_extractor.extract(skeletons, frame_width=frame_width,
+                                                                  frame_height=frame_height, )
 
                 # Create windows
                 video_windows, video_labels, video_frame_idxs = self.create_windows(feature_vectors, labels,
@@ -127,24 +125,6 @@ class ExerciseData(Dataset):
                 self.video_labels.extend(video_labels)
                 self.video_frame_idxs.extend(video_frame_idxs)
                 self.video_names.extend([video_path] * len(video_windows))
-
-                # self.video_windows[video_path] = video_windows
-                # self.video_labels[video_path] = video_labels
-                # max_windows = max(max_windows, len(video_windows))
-
-            # # pad to max_windows
-            # for video_path in self.video_keys:
-            #     cur_w = self.video_windows[video_path]  # shape (num_win, w_size, pose_size)
-            #     cur_l = self.video_labels[video_path]  # shape (num_win, w_size)
-            #     pad_size = max_windows - len(cur_w)
-            #     if pad_size > 0:
-            #         pose_size = cur_w.shape[2] if len(cur_w) > 0 else 0
-            #         self.video_windows[video_path] = np.pad(
-            #             cur_w, ((0, pad_size), (0, 0), (0, 0)), 'constant', constant_values=0
-            #         )
-            #         self.video_labels[video_path] = np.pad(
-            #             cur_l, ((0, pad_size), (0, 0)), 'constant', constant_values=-1
-            #         )
 
     def __getitem__(self, index):
         """
