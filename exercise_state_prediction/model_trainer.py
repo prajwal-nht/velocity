@@ -36,15 +36,36 @@ class ModelTrainer:
         else:
             self._logger.info("Running on CPU")
             self._device = torch.device("cpu")
+        self._label_mapping = cfg["label_mapping"]
+        label_reduction = cfg.get("label_reduction")
+        if label_reduction is not None:
+            new_labels = []
+            label_idx_mapping = {}
+            new_label_mapping = {}
+            for label_idx, label in sorted(self._label_mapping.items(), key=lambda tup: tup[0]):
+                if label_idx < 0:
+                    new_label_idx = label_idx
+                    new_label_mapping[label_idx] = label
+                else:
+                    new_label = label_reduction.get(label, label)
+                    if new_label not in new_labels:
+                        new_labels.append(new_label)
+                        new_label_idx = len(new_labels) - 1
+                        new_label_mapping[new_label_idx] = new_label
+                    else:
+                        new_label_idx = new_labels.index(new_label)
+                label_idx_mapping[label_idx] = new_label_idx
+            self._label_mapping = new_label_mapping
+        else:
+            label_idx_mapping = None
         self._data_loader_train, self._data_loader_val = DataLoaderFactory.create_train_data_loaders(
             cfg=cfg["data_loaders"], debug=self._debug,
-            logger=self._logger)
+            logger=self._logger, label_idx_mapping=label_idx_mapping)
         self._model = ModelFactory.create_model(cfg["model"], device=self._device)
 
         self._tensorboard_log_dir = Path(cfg["tensorboard_path"])
         self._tensorboard_log_dir.mkdir(parents=True, exist_ok=True)
         self._summary_writer = SummaryWriter(log_dir=self._tensorboard_log_dir.as_posix())
-        self._label_mapping = cfg["label_mapping"]
 
         self._loss_fn = nn.CrossEntropyLoss(ignore_index=-1)
         self._optimizer = OptimizerFactory.create_optimizer(cfg["optimizer"], self._model)

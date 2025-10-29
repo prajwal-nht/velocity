@@ -3,7 +3,7 @@ import logging
 import random
 from functools import partial
 from pathlib import Path
-from typing import Dict, Any, Union, Literal
+from typing import Dict, Any, Union, Literal, Optional
 
 import torch
 from torch.utils.data import DataLoader
@@ -14,12 +14,15 @@ from utils.logging_utils import get_logger
 
 class DataLoaderFactory:
     @classmethod
-    def create_train_data_loaders(cls, cfg: Dict[str, Any], debug=True, logger=None,):
+    def create_train_data_loaders(cls, cfg: Dict[str, Any], debug=True, logger=None, label_idx_mapping: Optional[Dict[int, int]] = None):
         logger = logger or get_logger(__name__, log_dir="logs", level=logging.DEBUG if debug else logging.INFO)
         with open(cfg["data_cache_path"], 'r') as f:
             data_cache = json.load(f)
         with open(cfg["data_split_path"], 'r') as f:
             data_split = json.load(f)
+        if label_idx_mapping is not None:
+            for vid, dict_for_vid in data_cache.items():
+                dict_for_vid["labels"] = [label_idx_mapping[label] for label in dict_for_vid["labels"]]
         train_data_loader = cls._create_data_loader(cfg, data_cache, data_split, debug, logger, "train")
         val_data_loader = cls._create_data_loader(cfg, data_cache, data_split, debug, logger, "val")
         return train_data_loader, val_data_loader
