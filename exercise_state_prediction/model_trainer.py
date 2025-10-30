@@ -13,6 +13,7 @@ from torch.utils.tensorboard import SummaryWriter
 from torch.nn import functional as F
 from tqdm import tqdm
 
+from exercise_state_prediction.best_metrics_tracker import BestMetricsTracker
 from exercise_state_prediction.data_loaders.data_loader_factory import DataLoaderFactory
 from exercise_state_prediction.lr_schedulers.lr_scheduler_factory import LRSchedulerFactory
 from exercise_state_prediction.models.model_factory import ModelFactory
@@ -27,7 +28,7 @@ class ModelTrainer:
         self._debug = cfg.get("debug", True)
         self._output_path = Path(cfg["output_path"])
         self._output_path.mkdir(parents=True, exist_ok=True)
-        self._logger = get_logger("model_trainer", log_dir= self._output_path / "logs",
+        self._logger = get_logger("model_trainer", log_dir=self._output_path / "logs",
                                   level=logging.DEBUG if self._debug else logging.INFO)
         with open(self._output_path / "config.yaml", "w") as f:
             yaml.dump(cfg, f)
@@ -74,29 +75,31 @@ class ModelTrainer:
         self._lr_scheduler = LRSchedulerFactory.create(cfg["lr_scheduler"], self._optimizer)
         self._epochs = cfg["epochs"]
         self._output_aggregator = OutputAggregatorFactory.create(cfg["output_aggregator"])
+        self._best_metrics_tracker = BestMetricsTracker()
 
     def train(self):
-        best_val_accuracy = 0.0
-        best_epoch = None
         for epoch in tqdm(range(self._epochs)):
             with Profiler(f"Epoch_Train"):
                 self._run_train_epoch(epoch)
 
             with Profiler(f"Epoch_Val"):
-                val_accuracy = self._run_val_epoch(epoch)
+                metrics_to_track = self._run_val_epoch(epoch)
+            best_metrics_this_epoch = self._best_metrics_tracker.update(metrics_to_track)
 
-            if val_accuracy > best_val_accuracy:
-                self._logger.info(f"New best validation accuracy: {val_accuracy:.4f} (previous best: {best_val_accuracy:.4f})")
-                best_val_accuracy = val_accuracy
-                self._save_best_model(best_epoch=epoch, best_epoch_prev=best_epoch)
-                best_epoch = epoch
+            for metric, val in best_metrics_this_epoch:
+                self._logger.info(
+                    f"New best {metric}: {best_metrics_this_epoch[metric]:.3f}")
+                best_model_path = self._output_path / f"best_{metric}.pth"
+                torch.save(self._model.state_dict(), best_model_path)
 
             self._summary_writer.add_scalar("lr", self._optimizer.param_groups[0]["lr"], epoch)
             self._lr_scheduler.step()
 
+        self._logger.info("Finished Training")
         Profiler.print()
+        for metric, metric_dict in self._best_metrics_tracker.best_metrics.items():
+            self._logger.info(f"Best {metric}: {metric_dict['val']:.3f}, epoch: {metric_dict['epoch']}")
         self._summary_writer.close()
-
 
     def _run_train_epoch(self, epoch: int):
         self._model.train()
@@ -127,7 +130,6 @@ class ModelTrainer:
     def _run_val_epoch(self, epoch: int):
         self._model.eval()
         n_total = 0
-        loss_sum = 0
         all_labels = []
         all_outputs = []
         all_vid_names = []
@@ -139,9 +141,7 @@ class ModelTrainer:
 
             with torch.no_grad():
                 outputs = self._model(windows)
-                loss = self._loss_fn(outputs.flatten(end_dim=-2), labels.flatten())
             _, preds = outputs.max(1)
-            loss_sum += loss.item() * labels.size(0)
             n_total += labels.size(0)
             all_outputs.append(nn.functional.softmax(outputs, dim=-1))
             all_labels.append(labels)
@@ -151,19 +151,19 @@ class ModelTrainer:
         all_labels = torch.cat(all_labels, dim=0).detach().cpu()
         all_frame_idxs = torch.cat(all_frame_idxs, dim=0)
         all_outputs = torch.cat(all_outputs, dim=0).detach().cpu()
-        vid_names, outputs_agg, frame_idxs_agg, labels_agg = self._output_aggregator.agg(all_outputs, all_vid_names, all_frame_idxs, all_labels)
+        vid_names, outputs_agg, frame_idxs_agg, labels_agg = self._output_aggregator.agg(all_outputs, all_vid_names,
+                                                                                         all_frame_idxs, all_labels)
         all_labels = torch.cat(labels_agg, dim=0)
         all_outputs = torch.cat(outputs_agg, dim=0)
-        # with torch.no_grad():
-        #     log_probs = (all_outputs.clamp_min(1e-12)).log()
-        #     epoch_loss = F.nll_loss(log_probs, all_labels)
+        with torch.no_grad():
+            log_probs = (all_outputs.clamp_min(1e-12)).log()
+            epoch_loss = F.nll_loss(log_probs, all_labels)
         all_labels = all_labels.numpy()
         all_outputs = all_outputs.numpy()
         all_preds = all_outputs.argmax(-1)
-        epoch_loss = loss_sum / n_total
         epoch_accuracy = (all_preds == all_labels).mean()
         precision, recall, fscore, _ = precision_recall_fscore_support(y_true=all_labels, y_pred=all_preds,
-                                                                          average=None)
+                                                                       average=None)
         unique_labels = [self._label_mapping[i_label] for i_label in sorted(list(set(all_labels) | set(all_preds)))]
         self._summary_writer.add_scalar("loss/val", epoch_loss, epoch)
         self._summary_writer.add_scalar("accuracy/val", epoch_accuracy, epoch)
@@ -172,15 +172,9 @@ class ModelTrainer:
             self._summary_writer.add_scalar(f"recall/{label}", recall, epoch)
             self._summary_writer.add_scalar(f"fscore/{label}", fscore, epoch)
 
-        return epoch_accuracy
-
-    def _save_best_model(self, best_epoch: int, best_epoch_prev: Optional[int]):
-        if best_epoch_prev is not None:
-            best_model_path = self._output_path / f"best_model_epoch_{best_epoch_prev}.pth"
-            if best_model_path.exists():
-                best_model_path.unlink()
-        best_model_path = self._output_path / f"best_model_epoch_{best_epoch}.pth"
-        torch.save(self._model.state_dict(), best_model_path)
+        metrics_to_track = {"loss": epoch_loss, "accuracy": epoch_accuracy, "f1_mean": (fscore[unique_labels.index(
+            "Going Up")] + fscore[unique_labels.index("Going Down")]) / 2}
+        return metrics_to_track
 
 
 @hydra.main(config_name="model_trainer", config_path="cfg")
@@ -193,4 +187,3 @@ def main(cfg):
 
 if __name__ == "__main__":
     main()
-
