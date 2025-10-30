@@ -12,6 +12,10 @@ def get_logger(name: str, log_dir="logs", max_bytes=5_000_000, backup_count=5, l
     logger = logging.getLogger(name)
     logger.setLevel(level)
 
+    # Prevent duplicate handlers
+    if logger.handlers:
+        return logger
+
     # Rotating file handler
     log_file = os.path.join(log_dir, f"{name}.log")
     file_handler = RotatingFileHandler(log_file, maxBytes=max_bytes, backupCount=backup_count)

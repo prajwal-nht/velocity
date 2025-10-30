@@ -143,7 +143,6 @@ class ModelTrainer:
 
             with torch.no_grad():
                 outputs = self._model(windows)
-            _, preds = outputs.max(1)
             n_total += labels.size(0)
             all_outputs.append(nn.functional.softmax(outputs, dim=-1))
             all_labels.append(labels)
@@ -157,12 +156,11 @@ class ModelTrainer:
                                                                                          all_frame_idxs, all_labels)
         all_labels = torch.cat(labels_agg, dim=0)
         all_outputs = torch.cat(outputs_agg, dim=0)
+        all_preds = all_outputs.numpy().argmax(-1)
         with torch.no_grad():
             log_probs = (all_outputs.clamp_min(1e-12)).log()
             epoch_loss = F.nll_loss(log_probs, all_labels)
         all_labels = all_labels.numpy()
-        all_outputs = all_outputs.numpy()
-        all_preds = all_outputs.argmax(-1)
         epoch_accuracy = (all_preds == all_labels).mean()
         precision, recall, fscore, _ = precision_recall_fscore_support(y_true=all_labels, y_pred=all_preds,
                                                                        average=None)
