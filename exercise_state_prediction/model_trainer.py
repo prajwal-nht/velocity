@@ -87,7 +87,7 @@ class ModelTrainer:
             best_metrics_this_epoch = self._best_metrics_tracker.update(metrics_to_track, epoch=epoch)
 
             if len(best_metrics_this_epoch) > 0:
-                self._logger(f"New best metrics in epoch {epoch}:")
+                self._logger.info(f"New best metrics in epoch {epoch}:")
             for metric, val in best_metrics_this_epoch.items():
                 self._logger.info(
                     f"{metric}: {best_metrics_this_epoch[metric]:.3f}")
