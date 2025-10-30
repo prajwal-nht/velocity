@@ -167,13 +167,15 @@ class ModelTrainer:
         unique_labels = [self._label_mapping[i_label] for i_label in sorted(list(set(all_labels) | set(all_preds)))]
         self._summary_writer.add_scalar("loss/val", epoch_loss, epoch)
         self._summary_writer.add_scalar("accuracy/val", epoch_accuracy, epoch)
+        fscores_dict = {}
         for label, precision, recall, fscore in zip(unique_labels, precision, recall, fscore):
             self._summary_writer.add_scalar(f"precision/{label}", precision, epoch)
             self._summary_writer.add_scalar(f"recall/{label}", recall, epoch)
             self._summary_writer.add_scalar(f"fscore/{label}", fscore, epoch)
-
-        metrics_to_track = {"loss": epoch_loss, "accuracy": epoch_accuracy, "f1_mean": (fscore[unique_labels.index(
-            "Going Up")] + fscore[unique_labels.index("Going Down")]) / 2}
+            fscores_dict[label] = fscore
+        fscore_mean = (fscores_dict["Going Up"] + fscores_dict[
+            "Going Down"]) if "Going Up" in fscores_dict and "Going Down" in fscores_dict else 0.0
+        metrics_to_track = {"loss": epoch_loss, "accuracy": epoch_accuracy, "fscore_mean": fscore_mean}
         return metrics_to_track
 
 
