@@ -86,9 +86,11 @@ class ModelTrainer:
                 metrics_to_track = self._run_val_epoch(epoch)
             best_metrics_this_epoch = self._best_metrics_tracker.update(metrics_to_track, epoch=epoch)
 
+            if len(best_metrics_this_epoch) > 0:
+                self._logger(f"New best metrics in epoch {epoch}:")
             for metric, val in best_metrics_this_epoch.items():
                 self._logger.info(
-                    f"New best {metric}: {best_metrics_this_epoch[metric]:.3f}")
+                    f"{metric}: {best_metrics_this_epoch[metric]:.3f}")
                 best_model_path = self._output_path / f"best_{metric}.pth"
                 torch.save(self._model.state_dict(), best_model_path)
 
@@ -174,7 +176,7 @@ class ModelTrainer:
             self._summary_writer.add_scalar(f"fscore/{label}", fscore, epoch)
             fscores_dict[label] = fscore
         fscore_mean = (fscores_dict["Going Up"] + fscores_dict[
-            "Going Down"]) if "Going Up" in fscores_dict and "Going Down" in fscores_dict else 0.0
+            "Going Down"]) / 2 if "Going Up" in fscores_dict and "Going Down" in fscores_dict else 0.0
         metrics_to_track = {"loss": epoch_loss, "accuracy": epoch_accuracy, "fscore_mean": fscore_mean}
         return metrics_to_track
 

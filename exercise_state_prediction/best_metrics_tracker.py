@@ -1,6 +1,6 @@
 from typing import Dict, List
 
-BIGGER_IS_BETTER_METRICS = ["accuracy", "precision", "recall", "fscore"]
+BIGGER_IS_BETTER_METRICS = ["accuracy", "precision", "recall", "fscore_mean"]
 
 
 class BestMetricsTracker:
