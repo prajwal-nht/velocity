@@ -86,7 +86,7 @@ class ModelTrainer:
                 metrics_to_track = self._run_val_epoch(epoch)
             best_metrics_this_epoch = self._best_metrics_tracker.update(metrics_to_track, epoch=epoch)
 
-            for metric, val in best_metrics_this_epoch:
+            for metric, val in best_metrics_this_epoch.items():
                 self._logger.info(
                     f"New best {metric}: {best_metrics_this_epoch[metric]:.3f}")
                 best_model_path = self._output_path / f"best_{metric}.pth"
