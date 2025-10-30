@@ -127,7 +127,6 @@ class ModelTrainer:
     def _run_val_epoch(self, epoch: int):
         self._model.eval()
         n_total = 0
-        loss_sum = 0
         all_labels = []
         all_outputs = []
         all_vid_names = []
@@ -139,9 +138,7 @@ class ModelTrainer:
 
             with torch.no_grad():
                 outputs = self._model(windows)
-                loss = self._loss_fn(outputs.flatten(end_dim=-2), labels.flatten())
             _, preds = outputs.max(1)
-            loss_sum += loss.item() * labels.size(0)
             n_total += labels.size(0)
             all_outputs.append(nn.functional.softmax(outputs, dim=-1))
             all_labels.append(labels)
@@ -154,13 +151,12 @@ class ModelTrainer:
         vid_names, outputs_agg, frame_idxs_agg, labels_agg = self._output_aggregator.agg(all_outputs, all_vid_names, all_frame_idxs, all_labels)
         all_labels = torch.cat(labels_agg, dim=0)
         all_outputs = torch.cat(outputs_agg, dim=0)
-        # with torch.no_grad():
-        #     log_probs = (all_outputs.clamp_min(1e-12)).log()
-        #     epoch_loss = F.nll_loss(log_probs, all_labels)
+        with torch.no_grad():
+            log_probs = (all_outputs.clamp_min(1e-12)).log()
+            epoch_loss = F.nll_loss(log_probs, all_labels)
         all_labels = all_labels.numpy()
         all_outputs = all_outputs.numpy()
         all_preds = all_outputs.argmax(-1)
-        epoch_loss = loss_sum / n_total
         epoch_accuracy = (all_preds == all_labels).mean()
         precision, recall, fscore, _ = precision_recall_fscore_support(y_true=all_labels, y_pred=all_preds,
                                                                           average=None)
