@@ -84,7 +84,7 @@ class ModelTrainer:
 
             with Profiler(f"Epoch_Val"):
                 metrics_to_track = self._run_val_epoch(epoch)
-            best_metrics_this_epoch = self._best_metrics_tracker.update(metrics_to_track)
+            best_metrics_this_epoch = self._best_metrics_tracker.update(metrics_to_track, epoch=epoch)
 
             for metric, val in best_metrics_this_epoch:
                 self._logger.info(
