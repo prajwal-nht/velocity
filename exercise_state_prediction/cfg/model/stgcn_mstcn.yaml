@@ -1,5 +1,6 @@
 type: stgcn_mstcn
 calc_loss_for_all_stages: false
+agg_with_conv: false
 stgcn_cfg:
   in_channels: 3
   edge_importance_weighting: True
