@@ -116,8 +116,16 @@ class ModelTrainer:
             labels = labels.to(self._device)
 
             outputs = self._model(windows)
+            if isinstance(outputs, tuple):
+                outputs, outputs_for_loss = outputs
+            else:
+                outputs_for_loss = outputs
             _, preds = outputs.max(-1)
-            loss = self._loss_fn(outputs.flatten(end_dim=-2), labels.flatten())
+            if outputs_for_loss.ndim == 4:
+                labels_for_loss = labels.unsqueeze(1).expand(*outputs_for_loss.shape[:-1]).contiguous()
+            else:
+                labels_for_loss = labels
+            loss = self._loss_fn(outputs_for_loss.flatten(end_dim=-2), labels_for_loss.flatten())
             loss.backward()
             self._optimizer.step()
             loss_sum += loss.item() * labels.numel()
