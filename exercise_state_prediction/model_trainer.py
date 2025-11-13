@@ -151,6 +151,8 @@ class ModelTrainer:
 
             with torch.no_grad():
                 outputs = self._model(windows)
+            if isinstance(outputs, tuple):
+                outputs = outputs[0]
             n_total += labels.size(0)
             all_outputs.append(nn.functional.softmax(outputs, dim=-1))
             all_labels.append(labels)
