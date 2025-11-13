@@ -122,7 +122,7 @@ class ModelTrainer:
             self._optimizer.step()
             loss_sum += loss.item() * labels.size(0)
             n_correct += (preds == labels).sum().item()
-            n_total += labels.size(0)
+            n_total += labels.numel()
 
         epoch_loss = loss_sum / n_total
         epoch_accuracy = n_correct / n_total
