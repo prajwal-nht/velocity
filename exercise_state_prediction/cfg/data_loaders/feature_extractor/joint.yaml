@@ -1,0 +1,17 @@
+defaults:
+  - landmarks_names@landmarks_names: coco
+  - landmarks_names@target_landmarks_names: open_pose
+  - _self_
+
+type: joint
+landmarks_mapping:
+  Neck:
+    - LShoulder
+    - RShoulder
+
+center_by:
+  - LHip
+  - RHip
+
+scale_by:
+  - [LShoulder, RShoulder]

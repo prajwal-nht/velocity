@@ -4,11 +4,13 @@ import torch
 from torch import nn
 
 from exercise_state_prediction.models.gru_pred_all_sequence import GRUPredAllSequence
+from exercise_state_prediction.models.stgcn_mstcn import StgcnMstcn
 from models.bigru import ImprovedBiGRUModel
 
 MODEL_MAPPING = {
     "gru": ImprovedBiGRUModel,
-    "gru_all_sequence": GRUPredAllSequence
+    "gru_all_sequence": GRUPredAllSequence,
+    "stgcn_mstcn": StgcnMstcn
 }
 
 class ModelFactory:

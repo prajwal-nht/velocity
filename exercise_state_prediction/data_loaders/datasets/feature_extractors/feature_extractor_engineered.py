@@ -7,20 +7,17 @@ _EPS = 1e-8
 
 
 class FeatureExtractorEngineered:
-    def __init__(self, beta: float, pose_size: int, features_cfg: List[Dict[str, Any]], logger: Logger,
+    def __init__(self, beta: float, pose_size: int, features_cfg: List[Dict[str, Any]],
                  norm_type: Literal["local", "local_ema", "image_size"], use_landmarks: bool):
         self._use_landmarks = use_landmarks
         self._norm_type = norm_type
-        self._logger = logger
         self._beta = beta
         self._pose_size = pose_size + len(features_cfg)
         self._features_cfg = features_cfg
         if norm_type == "local_ema":
-            self._logger.info("Using ema-norm")
             self._use_ema_norm = True
             self._factor_xy = np.ones(3)
         else:
-            self._logger.info(f"Normalizing using {norm_type}")
             self._use_ema_norm = False
             self._factor_xy = None
 
