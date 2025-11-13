@@ -72,26 +72,6 @@ class StgcnBackbone(nn.Module):
                                                      kernel_size=kernel_size, stride=1, **kwargs))
             cur_out_channels = layer_size
 
-        # self.st_gcn_networks = nn.ModuleList((
-        #     st_gcn_block(in_channels,
-        #                  64,
-        #                  kernel_size,
-        #                  1,
-        #                  residual=False,
-        #                  **kwargs0),
-        #     st_gcn_block(64, 64, kernel_size, 1, **kwargs),
-        #     st_gcn_block(64, 64, kernel_size, 1, **kwargs),
-        #     st_gcn_block(64, 64, kernel_size, 1, **kwargs),
-        #     # st_gcn_block(64, 128, kernel_size, 2, **kwargs),
-        #     st_gcn_block(64, 128, kernel_size, 1, **kwargs),
-        #     st_gcn_block(128, 128, kernel_size, 1, **kwargs),
-        #     st_gcn_block(128, 128, kernel_size, 1, **kwargs),
-        #     # st_gcn_block(128, 256, kernel_size, 2, **kwargs),
-        #     st_gcn_block(128, 256, kernel_size, 1, **kwargs),
-        #     st_gcn_block(256, 256, kernel_size, 1, **kwargs),
-        #     st_gcn_block(256, 256, kernel_size, 1, **kwargs),
-        # ))
-
         # initialize parameters for edge importance weighting
         if edge_importance_weighting:
             self.edge_importance = nn.ParameterList([
@@ -118,15 +98,6 @@ class StgcnBackbone(nn.Module):
         # forward
         for gcn, importance in zip(self.st_gcn_networks, self.edge_importance):
             x, _ = gcn(x, self.A * importance)
-
-        # global pooling
-        x = x.mean(dim=3)
-        # x = F.avg_pool2d(x, x.size()[3:])
-        # x = x.view(N, M, -1, 1, 1).mean(dim=1)
-
-        # prediction
-        # x = self.fcn(x)
-        # x = x.view(x.size(0), -1)
 
         return x
 
