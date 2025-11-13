@@ -7,9 +7,8 @@ import torch
 from torch.nn.utils.rnn import pad_sequence
 from torch.utils.data import Dataset
 
-from exercise_state_prediction.data_loaders.datasets.feature_extractors.feature_extractor_engineered import \
-    FeatureExtractorEngineered
-from pose_analysis.pose_analysis_model import PoseAnalysisModel
+from exercise_state_prediction.data_loaders.datasets.feature_extractors.feature_extractor_factory import \
+    FeatureExtractorFactory
 from utils.logging_utils import get_logger
 from utils.profiler import Profiler
 
@@ -73,7 +72,7 @@ class ExerciseData(Dataset):
         self.window_size = window_size
         self.stride = stride
 
-        self._feature_extractor = FeatureExtractorEngineered(**feature_extractor_cfg, logger=self.logger)
+        self._feature_extractor = FeatureExtractorFactory.create(feature_extractor_cfg)
 
         self.video_keys = list(self.data_cache.keys())
         self.video_windows = []
