@@ -120,7 +120,7 @@ class ModelTrainer:
             loss = self._loss_fn(outputs.flatten(end_dim=-2), labels.flatten())
             loss.backward()
             self._optimizer.step()
-            loss_sum += loss.item() * labels.size(0)
+            loss_sum += loss.item() * labels.numel()
             n_correct += (preds == labels).sum().item()
             n_total += labels.numel()
 
