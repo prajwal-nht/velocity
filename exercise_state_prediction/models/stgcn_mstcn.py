@@ -4,13 +4,13 @@ import torch
 from torch import nn
 
 from exercise_state_prediction.models.modules.mstcn import MSTCN
-from exercise_state_prediction.models.modules.st_gcn_aaai18 import ST_GCN_18
+from exercise_state_prediction.models.modules.stgcn_backbone import StgcnBackbone
 
 
 class StgcnMstcn(nn.Module):
     def __init__(self, stgcn_cfg: Dict[str, Any], mstcn_cfg: Dict[str, Any]):
         super(StgcnMstcn, self).__init__()
-        self.stgcn = ST_GCN_18(**stgcn_cfg)
+        self.stgcn = StgcnBackbone(**stgcn_cfg)
         self.mstcn = MSTCN(**mstcn_cfg)
 
     def forward(self, x):
