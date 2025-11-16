@@ -7,7 +7,7 @@ window_size: 16
 stride: 1
 label_strategy: "all"
 batch_size: 32
-subset_size: 2
+subset_size: null
 #norm_features: false
 sources_per_phase:
   train: [legacy, parish]

@@ -61,7 +61,7 @@ class MovementPoseDataset(Dataset):
             frame_idx = seq_start_frame + self._window_size // 2
             labels = labels[self._window_size // 2]
         elif self._label_strategy == "all":
-            frame_idx = torch.range(seq_start_frame, seq_start_frame + self._window_size - 1, dtype=torch.long)
+            frame_idx = torch.arange(seq_start_frame, seq_start_frame + self._window_size, dtype=torch.long)
             labels = labels
         else:
             raise ValueError(f"Unknown label strategy {self._label_strategy}")
