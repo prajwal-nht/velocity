@@ -1,16 +1,15 @@
 import logging
 from pathlib import Path
-from typing import Dict, Any, Optional
+from typing import Dict, Any, List, Tuple
 
 import hydra
-import numpy as np
 import torch
 import yaml
 from omegaconf import OmegaConf
 from sklearn.metrics import precision_recall_fscore_support
-from torch import nn, optim
-from torch.utils.tensorboard import SummaryWriter
+from torch import nn
 from torch.nn import functional as F
+from torch.utils.tensorboard import SummaryWriter
 from tqdm import tqdm
 
 from exercise_state_prediction.best_metrics_tracker import BestMetricsTracker
@@ -108,7 +107,7 @@ class ModelTrainer:
         n_correct = 0
         n_total = 0
         loss_sum = 0
-        self._data_loader_train.dataset.preprocess_epoch()
+        # self._data_loader_train.dataset.preprocess_epoch()
         for windows, labels, vid_names, frame_idxs in tqdm(self._data_loader_train, total=len(self._data_loader_train),
                                                            desc="Train Epoch"):
             self._optimizer.zero_grad()
@@ -164,8 +163,34 @@ class ModelTrainer:
         all_outputs = torch.cat(all_outputs, dim=0).detach().cpu()
         vid_names, outputs_agg, frame_idxs_agg, labels_agg = self._output_aggregator.agg(all_outputs, all_vid_names,
                                                                                          all_frame_idxs, all_labels)
-        all_labels = torch.cat(labels_agg, dim=0)
-        all_outputs = torch.cat(outputs_agg, dim=0)
+
+        idxs_per_movement = {}
+        idxs_per_source = {}
+        for i_vid, vid_name in enumerate(vid_names):
+            movement, source = self._data_loader_val.dataset.get_vid_metadata(vid_name)
+            idxs_per_movement.setdefault(movement, []).append(i_vid)
+            idxs_per_source.setdefault(source, []).append(i_vid)
+
+        for movement, movement_idxs in idxs_per_movement.items():
+            _ = self._calc_and_report_val_metrics(epoch=epoch, labels_agg=labels_agg, suffix=f"_{movement}",
+                                                  idxs=movement_idxs, outputs_agg=outputs_agg)
+        for source, source_idxs in idxs_per_source.items():
+            _ = self._calc_and_report_val_metrics(epoch=epoch, labels_agg=labels_agg, suffix=f"_{source}",
+                                                  idxs=source_idxs, outputs_agg=outputs_agg)
+        fscores_dict, epoch_loss, epoch_accuracy = self._calc_and_report_val_metrics(epoch=epoch, labels_agg=labels_agg,
+                                                                                     suffix="",
+                                                                                     idxs=list(range(len(labels_agg))),
+                                                                                     outputs_agg=outputs_agg)
+        fscore_mean = (fscores_dict["Going Up"] + fscores_dict[
+            "Going Down"]) / 2 if "Going Up" in fscores_dict and "Going Down" in fscores_dict else 0.0
+
+        metrics_to_track = {"loss": epoch_loss, "accuracy": epoch_accuracy, "fscore_mean": fscore_mean}
+        return metrics_to_track
+
+    def _calc_and_report_val_metrics(self, epoch: int, labels_agg: List[Any], suffix: str, idxs: List[int],
+                                     outputs_agg: List[Any]) -> Tuple[Dict[Any, Any], float, float]:
+        all_labels = torch.cat([labels_agg[idx] for idx in idxs], dim=0)
+        all_outputs = torch.cat([outputs_agg[idx] for idx in idxs], dim=0)
         all_preds = all_outputs.numpy().argmax(-1)
         with torch.no_grad():
             log_probs = (all_outputs.clamp_min(1e-12)).log()
@@ -175,18 +200,15 @@ class ModelTrainer:
         precision, recall, fscore, _ = precision_recall_fscore_support(y_true=all_labels, y_pred=all_preds,
                                                                        average=None)
         unique_labels = [self._label_mapping[i_label] for i_label in sorted(list(set(all_labels) | set(all_preds)))]
-        self._summary_writer.add_scalar("loss/val", epoch_loss, epoch)
-        self._summary_writer.add_scalar("accuracy/val", epoch_accuracy, epoch)
+        self._summary_writer.add_scalar(f"loss/val{suffix}", epoch_loss, epoch)
+        self._summary_writer.add_scalar(f"accuracy/val{suffix}", epoch_accuracy, epoch)
         fscores_dict = {}
         for label, precision, recall, fscore in zip(unique_labels, precision, recall, fscore):
-            self._summary_writer.add_scalar(f"precision/{label}", precision, epoch)
-            self._summary_writer.add_scalar(f"recall/{label}", recall, epoch)
-            self._summary_writer.add_scalar(f"fscore/{label}", fscore, epoch)
+            self._summary_writer.add_scalar(f"precision/{label}{suffix}", precision, epoch)
+            self._summary_writer.add_scalar(f"recall/{label}{suffix}", recall, epoch)
+            self._summary_writer.add_scalar(f"fscore/{label}{suffix}", fscore, epoch)
             fscores_dict[label] = fscore
-        fscore_mean = (fscores_dict["Going Up"] + fscores_dict[
-            "Going Down"]) / 2 if "Going Up" in fscores_dict and "Going Down" in fscores_dict else 0.0
-        metrics_to_track = {"loss": epoch_loss, "accuracy": epoch_accuracy, "fscore_mean": fscore_mean}
-        return metrics_to_track
+        return fscores_dict, epoch_loss, epoch_accuracy
 
 
 @hydra.main(config_name="model_trainer", config_path="cfg")
