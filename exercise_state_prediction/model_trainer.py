@@ -61,8 +61,7 @@ class ModelTrainer:
         else:
             label_idx_mapping = None
         self._data_loader_train, self._data_loader_val = DataLoaderFactory.create_train_data_loaders(
-            cfg=cfg["data_loaders"], debug=self._debug,
-            logger=self._logger, label_idx_mapping=label_idx_mapping)
+            cfg=cfg["data_loaders"], label_idx_mapping=label_idx_mapping, output_path=self._output_path,)
         self._model = ModelFactory.create_model(cfg["model"], device=self._device)
 
         self._tensorboard_log_dir = Path(cfg["tensorboard_path"])
