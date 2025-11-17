@@ -19,6 +19,7 @@ class MovementPoseDataset(Dataset):
                  feature_extractor_cfg: Dict[str, Any],
                  label_strategy: Literal["first", "last", "middle", "all"],
                  label_idx_mapping: Optional[Dict[int, int]] = None):
+        self._logger = get_logger(__name__, log_dir="logs", level=logging.DEBUG)
         self._window_size = window_size
         self._stride = stride
         self._label_strategy = label_strategy
