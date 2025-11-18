@@ -1,5 +1,6 @@
 defaults:
-  - feature_extractor: engineered
+  - feature_extractor@feature_extractors.train: joint
+  - feature_extractor@feature_extractors.val: joint
 
 data_path: ${oc.env:DATA_PATH}
 #data_split_path: ${oc.env:DATA_SPLIT_PATH}
