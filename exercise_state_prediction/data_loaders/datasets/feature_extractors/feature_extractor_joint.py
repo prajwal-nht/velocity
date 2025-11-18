@@ -5,31 +5,102 @@ import numpy as np
 
 class FeatureExtractorJoint:
 
-    def __init__(self, landmarks_names: List[str], target_landmarks_names: List[str],
-                 landmarks_mapping: Dict[str, List[str]], center_by: List[str], scale_by: List[List[str]]):
-        self._landmarks_transform_mapping = self._create_landmarks_transform_mapping(landmarks_mapping, landmarks_names,
-                                                                                     target_landmarks_names)
+    def __init__(
+        self,
+        landmarks_names: List[str],
+        target_landmarks_names: List[str],
+        landmarks_mapping: Dict[str, List[str]],
+        center_by: List[str],
+        scale_by: List[List[str]],
+        ema_decay: Optional[float] = None,
+        ema_mode: bool = False,
+        scale_conf_threshold: float = 0.5,
+    ):
+        self._landmarks_transform_mapping = self._create_landmarks_transform_mapping(
+            landmarks_mapping, landmarks_names, target_landmarks_names
+        )
         self._landmarks_names = target_landmarks_names
         self._center_by = [self._landmarks_names.index(landmark) for landmark in center_by]
-        self._scale_by = [[self._landmarks_names.index(landmark) for landmark in dist_landmarks] for dist_landmarks in scale_by]
+        self._scale_by = [
+            [self._landmarks_names.index(landmark) for landmark in dist_landmarks]
+            for dist_landmarks in scale_by
+        ]
+        # EMA-related configuration
+        self._ema_decay = ema_decay
+        self._ema_mode = ema_mode
+        self._scale_conf_threshold = scale_conf_threshold
 
-    def extract(self, lms: np.ndarray, frame_width: Optional[Union[float, int]],
-                frame_height: Optional[Union[float, int]], ):
+    def extract(
+        self,
+        lms: np.ndarray,
+        frame_width: Optional[Union[float, int]],
+        frame_height: Optional[Union[float, int]],
+    ):
         lms = self._rearrange_landmarks(lms)
         centered = lms.copy()
-        centered[:, :, :2] = centered[:, :, :2] - np.mean(lms[:, self._center_by, :2], axis=1, keepdims=True)
-        scales_per_frame = np.array(
-            [np.linalg.norm(centered[:, scale_by[1], :2] - centered[:, scale_by[0], :2], axis=1) for scale_by in self._scale_by]).mean(axis=0)
-        scale_confs_per_frame = np.array(
-            [(centered[:, scale_by[1], 2] + centered[:, scale_by[0], 2]) / 2 for scale_by in self._scale_by]).mean(axis=0)
-        try:
-            scale_valid = np.where(scale_confs_per_frame >= 0.5)[0]
-            scale = np.average(scales_per_frame[scale_valid], weights=scale_confs_per_frame[scale_valid])
+        centered[:, :, :2] = centered[:, :, :2] - np.mean(
+            lms[:, self._center_by, :2], axis=1, keepdims=True
+        )
 
+        # Per-frame scale and confidence
+        scales_per_frame = np.array(
+            [
+                np.linalg.norm(
+                    centered[:, scale_by[1], :2] - centered[:, scale_by[0], :2],
+                    axis=1,
+                )
+                for scale_by in self._scale_by
+            ]
+        ).mean(axis=0)
+
+        scale_confs_per_frame = np.array(
+            [
+                (centered[:, scale_by[1], 2] + centered[:, scale_by[0], 2]) / 2
+                for scale_by in self._scale_by
+            ]
+        ).mean(axis=0)
+
+        # EMA mode: normalize each frame by the current EMA scale, and update EMA
+        # only on frames with sufficient confidence, with a confidence-weighted update.
+        if self._ema_mode and self._ema_decay is not None:
             scaled = centered.copy()
-            scaled[:, :, :2] = scaled[:, :, :2] / scale
-        except Exception as e:
-            a = 5
+            ema_scale: Optional[float] = None
+
+            num_frames = centered.shape[0]
+            for i in range(num_frames):
+                frame_scale = float(scales_per_frame[i])
+                frame_conf = float(scale_confs_per_frame[i])
+
+                # Initialize EMA on the first frame we see
+                if ema_scale is None:
+                    ema_scale = frame_scale if frame_scale != 0.0 else 1.0
+                # Update EMA only for frames with valid confidence
+                elif frame_conf >= self._scale_conf_threshold:
+                    # Confidence-weighted EMA update
+                    weight = self._ema_decay * frame_conf
+                    weight = min(weight, 1.0)
+                    ema_scale = (1.0 - weight) * ema_scale + weight * frame_scale
+
+                # Normalize current frame by the *current* EMA
+                scaled[i, :, :2] = scaled[i, :, :2] / ema_scale
+
+
+            return scaled
+
+        # Original behavior: single scale per batch using confidence-weighted average
+        scale_valid = np.where(scale_confs_per_frame >= self._scale_conf_threshold)[0]
+
+        if scale_valid.size == 0:
+            # Fallback: if no valid scales, return only centered coordinates (no normalization)
+            return centered
+
+        scale = np.average(
+            scales_per_frame[scale_valid],
+            weights=scale_confs_per_frame[scale_valid],
+        )
+
+        scaled = centered.copy()
+        scaled[:, :, :2] = scaled[:, :, :2] / scale
 
         return scaled
 
