@@ -4,7 +4,8 @@ defaults:
   - _self_
 
 type: joint
-norm_mode: false
+norm_mode: ema
+local_average: false
 ema_decay: 0.1
 scale_conf_threshold: 0.5
 scale_window: 5
