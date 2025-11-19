@@ -1,3 +1,4 @@
+from collections import deque
 from typing import Optional, Union, Dict, Any, List, Literal
 
 import numpy as np
@@ -15,10 +16,11 @@ class FeatureExtractorJoint:
             scale_by: List[List[str]],
             norm_mode: Literal["local", "ema", "global"],
             scale_conf_threshold: float,
+            local_average: bool,
             ema_decay: Optional[float] = None,
             scale_window: Optional[int] = None,
-            min_scale: Optional[float] = None,
-    ):
+            min_scale: Optional[float] = None):
+        self._local_average = local_average
         self._scale_window = scale_window
         self._min_scale = min_scale
         self._landmarks_transform_mapping = self._create_landmarks_transform_mapping(
@@ -91,19 +93,27 @@ class FeatureExtractorJoint:
 
             return scaled
         elif self._norm_mode == "local":
+            scales_window = deque(maxlen=self._scale_window)
+            confs_windows = deque(maxlen=self._scale_window)
             scaled = centered.copy()
-            last_valid_scale = 0
-            n_frames_since_valid = 0
             for i_frame, (frame_scale, frame_conf) in enumerate(zip(scales_per_frame, scale_confs_per_frame)):
                 if frame_conf >= self._scale_conf_threshold:
-                    last_valid_scale = frame_scale
-                    n_frames_since_valid = 0
+                    scales_window.append(frame_scale)
+                    confs_windows.append(frame_conf)
                 else:
-                    n_frames_since_valid += 1
-                    if n_frames_since_valid > self._scale_window:
-                        last_valid_scale = 0
-
-                scale_for_frame = max(last_valid_scale, self._min_scale)
+                    scales_window.append(0.0)
+                    confs_windows.append(0.0)
+                if self._local_average:
+                    confs_arr = np.array(confs_windows)
+                    valid_conf = np.where(confs_arr >= self._scale_conf_threshold)[0]
+                    if len(valid_conf) > 0:
+                        scale_for_frame = max(
+                            np.average(np.array(scales_window)[valid_conf], weights=confs_arr[valid_conf] / np.sum(confs_arr[valid_conf])),
+                            self._min_scale)
+                    else:
+                        scale_for_frame = self._min_scale
+                else:
+                    scale_for_frame = max(scales_window[-1], self._min_scale)
                 scaled[i_frame, :, :2] = scaled[i_frame, :, :2] / scale_for_frame
         else:
             # Original behavior: single scale per batch using confidence-weighted average
