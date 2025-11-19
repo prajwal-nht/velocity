@@ -17,9 +17,11 @@ class FeatureExtractorJoint:
             norm_mode: Literal["local", "ema", "global"],
             scale_conf_threshold: float,
             local_average: bool,
+            window_weights_decay: float,
             ema_decay: Optional[float] = None,
             scale_window: Optional[int] = None,
             min_scale: Optional[float] = None):
+        self._window_weights = np.power(window_weights_decay, np.arange(scale_window -1 , -1, -1, dtype=np.float32))
         self._local_average = local_average
         self._scale_window = scale_window
         self._min_scale = min_scale
@@ -80,7 +82,7 @@ class FeatureExtractorJoint:
 
                 # Initialize EMA on the first frame we see
                 if ema_scale is None:
-                    ema_scale = frame_scale if frame_scale != 0.0 else 1.0
+                    ema_scale = frame_scale if frame_scale > 0.0 else self._min_scale
                 # Update EMA only for frames with valid confidence
                 elif frame_conf >= self._scale_conf_threshold:
                     # Confidence-weighted EMA update
@@ -107,8 +109,10 @@ class FeatureExtractorJoint:
                     confs_arr = np.array(confs_windows)
                     valid_conf = np.where(confs_arr >= self._scale_conf_threshold)[0]
                     if len(valid_conf) > 0:
+                        weights = confs_arr[valid_conf] * self._window_weights[valid_conf]
+                        weights = weights / np.sum(weights)
                         scale_for_frame = max(
-                            np.average(np.array(scales_window)[valid_conf], weights=confs_arr[valid_conf] / np.sum(confs_arr[valid_conf])),
+                            np.average(np.array(scales_window)[valid_conf], weights=weights),
                             self._min_scale)
                     else:
                         scale_for_frame = self._min_scale
