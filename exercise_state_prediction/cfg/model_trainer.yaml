@@ -2,7 +2,7 @@ defaults:
   - optimizer: adam
   - lr_scheduler: constant
   - label_mapping: default
-  - model: gru
+  - model: stgcn_mstcn
   - data_loaders: data_loaders
   - label_reduction: null
   - _self_

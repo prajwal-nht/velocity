@@ -1,6 +1,6 @@
 type: stgcn_mstcn
-calc_loss_for_all_stages: false
-agg_with_conv: false
+calc_loss_for_all_stages: true
+agg_with_conv: true
 stgcn_cfg:
   in_channels: 3
   edge_importance_weighting: True
@@ -12,18 +12,12 @@ stgcn_cfg:
   layers_sizes:
     - 64
     - 64
-    - 64
-    - 64
     - 128
     - 128
-    - 128
-    - 256
-    - 256
-    - 256
 
 mstcn_cfg:
-  num_stages: 4
-  num_layers: 10
+  num_stages: 2
+  num_layers: 5
   num_f_maps: 64
-  dim: 256
+  dim: 128
   num_classes: 5
