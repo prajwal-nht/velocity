@@ -5,6 +5,9 @@ import numpy as np
 import matplotlib.pyplot as plt
 from typing import Dict, Any
 import datetime
+
+from tqdm import tqdm
+
 from video_handler.video_handler import VideoHandler
 from object_detector.yolo_infer import YoloInfer
 from reid.reid_extractor import ReID
@@ -165,6 +168,7 @@ def test_pose_analysis_flow(model_type="squat", save_output=False, show=False, d
     frame_count = 0
     dt = []
     total_reps = 0
+    pbar = tqdm(total=0, position=0)  # total=0 lets it run indefinitely
     while True:
         frame = vh.read_frame()
         if frame is None:
@@ -172,6 +176,8 @@ def test_pose_analysis_flow(model_type="squat", save_output=False, show=False, d
             break
 
         frame_count += 1
+        pbar.update(1)
+        pbar.total = frame_count
         t0 = time.time()
         timestamp = t0
         # 1) Detector

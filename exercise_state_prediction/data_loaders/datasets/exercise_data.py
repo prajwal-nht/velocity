@@ -26,7 +26,7 @@ def lstm_custom_collate_fn(batch):
     windows_padded = pad_sequence(windows_tensors, batch_first=True, padding_value=0.0)
     # labels_padded = pad_sequence(labels_tensors, batch_first=True, padding_value=-1)
     labels_stacked = torch.stack(labels_tensors, dim=0)
-    frame_idxs_stacked = torch.stack(frame_idxs, dim=0)
+    frame_idxs_stacked = torch.stack(frame_idxs, dim=0) if isinstance(frame_idxs[0], torch.Tensor) else torch.tensor(frame_idxs, dtype=torch.long)
 
     # Y_batch is a list of e.g. (W, window_size).
     # We'll pick a single label from each time window based on label_strategy.

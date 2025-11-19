@@ -1,25 +1,34 @@
+import json
 import logging
+import os
 from pathlib import Path
 from typing import Dict, Any, Optional
 
+import hydra
 import numpy as np
 import pandas as pd
 import torch
 import yaml
 from matplotlib import pyplot as plt
+from omegaconf import OmegaConf
 from sklearn.metrics import precision_recall_fscore_support, confusion_matrix
 from torch import nn
+from torch.utils.data import DataLoader
 from tqdm import tqdm
 import seaborn as sns
 
 from exercise_state_prediction.data_loaders.data_loader_factory import DataLoaderFactory
 from exercise_state_prediction.models.model_factory import ModelFactory
+from exercise_state_prediction.outputs_aggregators.output_aggregator_factory import OutputAggregatorFactory
+from train_pipeline.ExerciseData import ExerciseData, lstm_custom_collate_fn
 from utils.logging_utils import get_logger
 
 
 class ModelTester:
     def __init__(self, cfg: Dict[str, Any]):
         self._debug = cfg.get("debug", True)
+        self._output_path = Path(cfg["output_path"])
+        self._output_path.mkdir(parents=True, exist_ok=True)
         if cfg["device"] == "cuda":
             assert torch.cuda.is_available(), "Cuda unavailable"
             self._device = torch.device("cuda")
@@ -27,48 +36,65 @@ class ModelTester:
             self._device = torch.device("cpu")
         self._logger = get_logger("model_tester", log_dir="logs",
                                   level=logging.DEBUG if self._debug else logging.INFO)
-        self._data_loader = DataLoaderFactory.create_test_data_loader(cfg=cfg["data_loader"], debug=self._debug,
-                                                                      logger=self._logger)
+        self._data_loader = DataLoaderFactory.create_test_data_loader(cfg=cfg["data_loader"], output_path=self._output_path)
         self._model = ModelFactory.create_model(cfg["model"], device=self._device)
         self._model.eval()
-        self._output_path = Path(cfg["output_path"])
-        self._output_path.mkdir(parents=True, exist_ok=True)
         self._label_mapping = cfg["label_mapping"]
+        self._output_aggregator = OutputAggregatorFactory.create(cfg["output_aggregator"])
+
 
     def test(self):
-        all_outputs, all_preds, all_targets, all_vid_names, all_frame_idxs = [], [], [], [], []
+        # os.chdir(Path(__file__).parent.parent)
+        # with open("/Users/daniel/experiments/1/data_cache.json", 'r') as f:
+        #     data_cache = json.load(f)
+        # with open("/Users/daniel/data/splits/squat_split_filtered.json", 'r') as f:
+        #     data_split = json.load(f)
+        # files_from_split = [Path(f).name for f in data_split["test"]]
+        # cache_for_files = {k: v for k, v in data_cache.items() if k in files_from_split}
+        # dataset = ExerciseData(cache_for_files, window_size=16, stride=1,
+        #                        augmentations=None, is_train=False,
+        #                        logger=None, debug=True)
+        # data_loader = DataLoader(
+        #     dataset,
+        #     batch_size=32,
+        #     shuffle=False,
+        #     collate_fn=lstm_custom_collate_fn
+        # )
+        # it = iter(data_loader)
+        all_outputs, all_targets, all_vid_names, all_frame_idxs = [], [], [], []
         for windows, labels, vid_names, frame_idxs in tqdm(self._data_loader, total=len(self._data_loader),
                                                            desc="Testing Model"):
+            # windows_old, labels_old = next(it)
             windows = windows.to(self._device)
             labels = labels.to(self._device)
             with torch.no_grad():
                 outputs = self._model(windows)
-            # outputs = outputs.view(-1, outputs.size(-1))
-            # Y_batch = Y_batch.view(-1)
-
-            # mask = (labels != -1)
-            # if mask.sum().item() == 0:
-            #     continue
-
-            # masked_outputs = outputs[mask]
-            # masked_labels = labels[mask]
+            all_outputs.append(nn.functional.softmax(outputs, dim=-1))
+            all_targets.append(labels)
+            all_vid_names.extend(vid_names)
+            all_frame_idxs.append(frame_idxs)
 
             outputs = nn.functional.softmax(outputs, dim=1)
             _, preds = outputs.max(1)
 
-            all_targets.extend(labels.cpu().tolist())
-            all_outputs.extend(outputs.detach().cpu().tolist())
-            all_preds.extend(preds.detach().cpu().tolist())
-            all_vid_names.extend(vid_names)
-            all_frame_idxs.extend(frame_idxs)
-
-        outputs_per_vid, preds_per_vid, targets_per_vid, frame_idxs_per_vid = {}, {}, {}, {}
-        for vid_name, frame_idx, output, pred, target in zip(all_vid_names, all_frame_idxs, all_outputs, all_preds,
-                                                             all_targets):
-            outputs_per_vid.setdefault(vid_name, []).append(output)
-            preds_per_vid.setdefault(vid_name, []).append(pred)
-            targets_per_vid.setdefault(vid_name, []).append(target)
-            frame_idxs_per_vid.setdefault(vid_name, []).append(frame_idx)
+            # all_targets.extend(labels.cpu().tolist())
+            # all_outputs.extend(outputs.detach().cpu().tolist())
+            # all_preds.extend(preds.detach().cpu().tolist())
+            # all_vid_names.extend(vid_names)
+            # all_frame_idxs.extend(frame_idxs)
+        all_targets = torch.cat(all_targets, dim=0).detach().cpu()
+        all_frame_idxs = torch.cat(all_frame_idxs, dim=0)
+        all_outputs = torch.cat(all_outputs, dim=0).detach().cpu()
+        vid_names, outputs_agg, frame_idxs_agg, targets_agg = self._output_aggregator.agg(all_outputs, all_vid_names,
+                                                                                         all_frame_idxs, all_targets)
+        
+        # outputs_per_vid, preds_per_vid, targets_per_vid, frame_idxs_per_vid = {}, {}, {}, {}
+        # for vid_name, frame_idx, output, pred, target in zip(all_vid_names, all_frame_idxs, all_outputs, all_preds,
+        #                                                      all_targets):
+        #     outputs_per_vid.setdefault(vid_name, []).append(output)
+        #     preds_per_vid.setdefault(vid_name, []).append(pred)
+        #     targets_per_vid.setdefault(vid_name, []).append(target)
+        #     frame_idxs_per_vid.setdefault(vid_name, []).append(frame_idx)
 
         delay_start_total_per_label = {}
         delay_end_total_per_label = {}
@@ -81,18 +107,26 @@ class ModelTester:
         delay_start_per_vid = {}
         delay_end_per_vid = {}
         iou_per_vid = {}
-        for vid_name, frame_idxs in frame_idxs_per_vid.items():
-            frame_idxs = np.array(frame_idxs)
-            argsort = np.argsort(frame_idxs)
-            outputs_per_vid[vid_name] = np.array(outputs_per_vid[vid_name])[argsort]
-            preds_per_vid[vid_name] = np.array(preds_per_vid[vid_name])[argsort]
-            targets_per_vid[vid_name] = np.array(targets_per_vid[vid_name])[argsort]
-            frame_idxs_per_vid[vid_name] = np.array(frame_idxs_per_vid[vid_name])[argsort]
+        # for vid_name, frame_idxs in frame_idxs_per_vid.items():
+        all_targets, all_preds = [], []
+        for vid_name, frame_idxs, outputs, targets in zip(vid_names, frame_idxs_agg, outputs_agg, targets_agg):
+            # frame_idxs = np.array(frame_idxs)
+            # argsort = np.argsort(frame_idxs)
+            # outputs = np.array(outputs)[argsort]
+            # preds = np.array(preds)[argsort]
+            # targets = np.array(targets)[argsort]
+            # frame_idxs = np.array(frame_idxs)[argsort]
+            outputs = outputs.numpy()
+            targets = targets.numpy()
+            frame_idxs = frame_idxs.numpy()
+            preds = outputs.argmax(axis=1)
+            all_targets.extend(targets.tolist())
+            all_preds.extend(preds.tolist())
 
-            accuracy = np.mean(preds_per_vid[vid_name] == targets_per_vid[vid_name])
-            recalls, precisions, fscores, _ = precision_recall_fscore_support(targets_per_vid[vid_name],
-                                                                              preds_per_vid[vid_name], average=None)
-            unique_labels = sorted(list(set(targets_per_vid[vid_name]) | set(preds_per_vid[vid_name])))
+            accuracy = np.mean(preds == targets)
+            recalls, precisions, fscores, _ = precision_recall_fscore_support(targets,
+                                                                              preds, average=None)
+            unique_labels = sorted(list(set(targets) | set(preds)))
 
             i_label = 0
             n_seqs_per_label = {}
@@ -100,10 +134,10 @@ class ModelTester:
             delay_end_sum_per_label = {}
             iou_sum_per_label = {}
             seqs_for_vid = []
-            while (i_label < len(targets_per_vid[vid_name])):
-                cur_label = targets_per_vid[vid_name][i_label]
-                i_next_label = self._find_next_different(targets_per_vid[vid_name], i_label)
-                i_end = i_next_label if i_next_label is not None else len(targets_per_vid[vid_name])
+            while (i_label < len(targets)):
+                cur_label = targets[i_label]
+                i_next_label = self._find_next_different(targets, i_label)
+                i_end = i_next_label if i_next_label is not None else len(targets)
 
                 # Find all consecutive sequences in predictions where pred == cur_label
                 best_intersection = 0
@@ -112,12 +146,12 @@ class ModelTester:
 
                 i_search = i_label
                 while i_search < i_end:
-                    if preds_per_vid[vid_name][i_search] == cur_label:
+                    if preds[i_search] == cur_label:
                         # Found start of a consecutive prediction sequence
                         pred_start = i_search
-                        pred_end = self._find_next_different(preds_per_vid[vid_name], i_search)
+                        pred_end = self._find_next_different(preds, i_search)
                         if pred_end is None:
-                            pred_end = len(preds_per_vid[vid_name])
+                            pred_end = len(preds)
                         pred_end = min(pred_end, i_end)  # Clip to target sequence range
 
                         # Calculate intersection
@@ -210,13 +244,13 @@ class ModelTester:
             vid_output_path = self._output_path / f"{Path(vid_name).stem}"
             vid_output_path.mkdir(parents=True, exist_ok=True)
             metrics_df.to_csv(vid_output_path / "metrics.csv", float_format="%.2f")
-            outputs_df = pd.DataFrame(outputs_per_vid[vid_name], columns=[self._label_mapping[i] for i in
-                                                                          range(outputs_per_vid[vid_name].shape[1])],
-                                      index=frame_idxs_per_vid[vid_name])
-            outputs_df["target"] = targets_per_vid[vid_name]
+            outputs_df = pd.DataFrame(outputs, columns=[self._label_mapping[i] for i in
+                                                                          range(outputs.shape[1])],
+                                      index=frame_idxs)
+            outputs_df["target"] = targets
             outputs_df["target"] = outputs_df["target"].map(self._label_mapping)
             targets_series = outputs_df["target"]
-            preds_series = pd.Series(preds_per_vid[vid_name], index=frame_idxs_per_vid[vid_name])
+            preds_series = pd.Series(preds, index=frame_idxs)
             preds_series = preds_series.map(self._label_mapping)
             outputs_df.to_csv(vid_output_path / "outputs.csv", float_format="%.3f")
             preds_df = pd.DataFrame.from_dict({"pred": preds_series, "target": targets_series})
@@ -225,13 +259,15 @@ class ModelTester:
             seqs_df = pd.DataFrame(seqs_for_vid)
             seqs_df["target_label"] = seqs_df["target_label"].map(self._label_mapping)
             seqs_df.to_csv(vid_output_path / "seqs.csv", float_format="%.2f")
-            self._create_and_plot_confusion_matrix(targets_per_vid[vid_name], preds_per_vid[vid_name], vid_output_path)
+            self._create_and_plot_confusion_matrix(targets, preds, vid_output_path)
 
         for label, n_seqs_for_label in n_seqs_total_per_label.items():
             delay_start_total_per_label[label] /= n_seqs_for_label
             delay_end_total_per_label[label] /= n_seqs_for_label
             iou_total_per_label[label] /= n_seqs_for_label
 
+        all_targets = np.array(all_targets)
+        all_preds = np.array(all_preds)
         recalls, precisions, fscores, _ = precision_recall_fscore_support(all_targets,
                                                                           all_preds, average=None)
         unique_labels = sorted(list(set(all_targets) | set(all_preds)))
@@ -249,7 +285,7 @@ class ModelTester:
         metrics_df = pd.DataFrame.from_dict(per_label_metrics_dict, orient="index")
         metrics_df = metrics_df.rename(columns=lambda label: self._label_mapping[label])
         metrics_df["total"] = metrics_df.mean(axis=1)
-        accuracy = np.mean(preds_per_vid[vid_name] == targets_per_vid[vid_name])
+        accuracy = np.mean(preds == targets)
         metrics_df.loc["accuracy", "total"] = accuracy
 
         for metric_name, metric_dict in zip(
@@ -301,11 +337,9 @@ class ModelTester:
         plt.savefig(output_dir / "confusion_matrix.png", dpi=300, bbox_inches='tight')
         plt.close()
 
-
-def main():
-    with open("model_tester.yaml", 'r') as f:
-        config = yaml.safe_load(f)
-    model_tester = ModelTester(config)
+@hydra.main(config_name="model_tester", config_path="cfg")
+def main(cfg):
+    model_tester = ModelTester(OmegaConf.to_container(cfg, resolve=True))
     model_tester.test()
 
 

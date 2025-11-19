@@ -59,7 +59,7 @@ class MovementPoseDataset(Dataset):
             frame_idx = seq_start_frame + self._window_size
             labels = labels[-1]
         elif self._label_strategy == "middle":
-            frame_idx = seq_start_frame + self._window_size // 2
+            frame_idx = torch.tensor(seq_start_frame + self._window_size // 2)
             labels = labels[self._window_size // 2]
         elif self._label_strategy == "all":
             frame_idx = torch.arange(seq_start_frame, seq_start_frame + self._window_size, dtype=torch.long)

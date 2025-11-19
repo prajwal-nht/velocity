@@ -9,9 +9,9 @@ from utils.logging_utils import get_logger
 from utils.profiler import Profiler
 
 # TensorRT imports
-import tensorrt as trt
-import pycuda.driver as cuda
-import pycuda.autoinit  # Ensures CUDA driver is initialized
+# import tensorrt as trt
+# import pycuda.driver as cuda
+# import pycuda.autoinit  # Ensures CUDA driver is initialized
 
 
 class ReID:
@@ -46,6 +46,8 @@ class ReID:
         self.tensorrt_model_path = self.cfg.get("tensorrt_model_path", "checkpoints/osnet_x0_5.trt")
 
         if self.use_tensorrt:
+            import tensorrt as trt
+            import pycuda.driver as cuda
             # Initialize TensorRT
             self.logger.info("Using TensorRT for ReID.")
             self.trt_logger = trt.Logger(trt.Logger.WARNING)
