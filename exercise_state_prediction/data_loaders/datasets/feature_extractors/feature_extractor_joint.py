@@ -1,21 +1,26 @@
-from typing import Optional, Union, Dict, Any, List
+from typing import Optional, Union, Dict, Any, List, Literal
 
 import numpy as np
+import pandas as pd
 
 
 class FeatureExtractorJoint:
 
     def __init__(
-        self,
-        landmarks_names: List[str],
-        target_landmarks_names: List[str],
-        landmarks_mapping: Dict[str, List[str]],
-        center_by: List[str],
-        scale_by: List[List[str]],
-        ema_decay: Optional[float] = None,
-        ema_mode: bool = False,
-        scale_conf_threshold: float = 0.5,
+            self,
+            landmarks_names: List[str],
+            target_landmarks_names: List[str],
+            landmarks_mapping: Dict[str, List[str]],
+            center_by: List[str],
+            scale_by: List[List[str]],
+            norm_mode: Literal["local", "ema", "global"],
+            scale_conf_threshold: float,
+            ema_decay: Optional[float] = None,
+            scale_window: Optional[int] = None,
+            min_scale: Optional[float] = None,
     ):
+        self._scale_window = scale_window
+        self._min_scale = min_scale
         self._landmarks_transform_mapping = self._create_landmarks_transform_mapping(
             landmarks_mapping, landmarks_names, target_landmarks_names
         )
@@ -27,14 +32,14 @@ class FeatureExtractorJoint:
         ]
         # EMA-related configuration
         self._ema_decay = ema_decay
-        self._ema_mode = ema_mode
+        self._norm_mode = norm_mode
         self._scale_conf_threshold = scale_conf_threshold
 
     def extract(
-        self,
-        lms: np.ndarray,
-        frame_width: Optional[Union[float, int]],
-        frame_height: Optional[Union[float, int]],
+            self,
+            lms: np.ndarray,
+            frame_width: Optional[Union[float, int]],
+            frame_height: Optional[Union[float, int]]
     ):
         lms = self._rearrange_landmarks(lms)
         centered = lms.copy()
@@ -62,7 +67,7 @@ class FeatureExtractorJoint:
 
         # EMA mode: normalize each frame by the current EMA scale, and update EMA
         # only on frames with sufficient confidence, with a confidence-weighted update.
-        if self._ema_mode and self._ema_decay is not None:
+        if self._norm_mode == "ema":
             scaled = centered.copy()
             ema_scale: Optional[float] = None
 
@@ -84,26 +89,39 @@ class FeatureExtractorJoint:
                 # Normalize current frame by the *current* EMA
                 scaled[i, :, :2] = scaled[i, :, :2] / ema_scale
 
-
             return scaled
+        elif self._norm_mode == "local":
+            scaled = centered.copy()
+            last_valid_scale = 0
+            n_frames_since_valid = 0
+            for i_frame, (frame_scale, frame_conf) in enumerate(zip(scales_per_frame, scale_confs_per_frame)):
+                if frame_conf >= self._scale_conf_threshold:
+                    last_valid_scale = frame_scale
+                    n_frames_since_valid = 0
+                else:
+                    n_frames_since_valid += 1
+                    if n_frames_since_valid > self._scale_window:
+                        last_valid_scale = 0
 
-        # Original behavior: single scale per batch using confidence-weighted average
-        scale_valid = np.where(scale_confs_per_frame >= self._scale_conf_threshold)[0]
+                scale_for_frame = max(last_valid_scale, self._min_scale)
+                scaled[i_frame, :, :2] = scaled[i_frame, :, :2] / scale_for_frame
+        else:
+            # Original behavior: single scale per batch using confidence-weighted average
+            scale_valid = np.where(scale_confs_per_frame >= self._scale_conf_threshold)[0]
 
-        if scale_valid.size == 0:
-            # Fallback: if no valid scales, return only centered coordinates (no normalization)
-            return centered
+            if scale_valid.size == 0:
+                # Fallback: if no valid scales, return only centered coordinates (no normalization)
+                return centered
 
-        scale = np.average(
-            scales_per_frame[scale_valid],
-            weights=scale_confs_per_frame[scale_valid],
-        )
+            scale = np.average(
+                scales_per_frame[scale_valid],
+                weights=scale_confs_per_frame[scale_valid],
+            )
 
-        scaled = centered.copy()
-        scaled[:, :, :2] = scaled[:, :, :2] / scale
+            scaled = centered.copy()
+            scaled[:, :, :2] = scaled[:, :, :2] / scale
 
         return scaled
-
 
     @staticmethod
     def _create_landmarks_transform_mapping(landmarks_mapping: Dict[str, List[str]], landmarks_names: List[str],
@@ -119,7 +137,6 @@ class FeatureExtractorJoint:
             else:
                 raise ValueError(f"Target landmark {target_landmark_name} not found in landmarks mapping")
         return landmarks_transform_mapping
-
 
     def _rearrange_landmarks(self, lms: np.ndarray) -> np.ndarray:
         out_lms = np.zeros((lms.shape[0], len(self._landmarks_transform_mapping), lms.shape[2]), dtype=lms.dtype)

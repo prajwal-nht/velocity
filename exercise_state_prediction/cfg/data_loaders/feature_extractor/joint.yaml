@@ -4,9 +4,11 @@ defaults:
   - _self_
 
 type: joint
-ema_mode: false
+norm_mode: false
 ema_decay: 0.1
 scale_conf_threshold: 0.5
+scale_window: 5
+min_scale: 40.0
 landmarks_mapping:
   Neck:
     - LShoulder
