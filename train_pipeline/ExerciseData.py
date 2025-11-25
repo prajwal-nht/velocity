@@ -145,7 +145,7 @@ def process_video(video_path, csv_path, pipeline, metadata_only: bool = False):
 
 
 def load_data(data_dir, pipeline, max_files: Optional[int] = None, run_pipeline: bool = True,
-              metadata_only: bool = False, files_to_load: Optional[List[str]] = None):
+              metadata_only: bool = False, files_to_load: Optional[List[str]] = None, override_existing: bool = False):
     """
     Creates or loads data_cache.json,
     calls process_video(...) with the given pipeline for each new video.
@@ -164,7 +164,7 @@ def load_data(data_dir, pipeline, max_files: Optional[int] = None, run_pipeline:
                 continue
             if file_path.suffix.lower() in ['.mp4', '.avi', '.mov']:
                 pickle_file_path = file_path.parent / f"{file_path.stem}_metadata.pkl" if metadata_only else file_path.with_suffix(".pkl")
-                if pickle_file_path.is_file():
+                if not override_existing and pickle_file_path.is_file():
                     with open(pickle_file_path, 'rb') as f:
                         data_dict_for_vid = pickle.load(f)
                     data_dict[file_path.as_posix()] = data_dict_for_vid
