@@ -4,7 +4,7 @@ import pickle
 import random
 from functools import partial
 from pathlib import Path
-from typing import Optional
+from typing import Optional, List
 
 import cv2
 import numpy as np
@@ -145,7 +145,7 @@ def process_video(video_path, csv_path, pipeline, metadata_only: bool = False):
 
 
 def load_data(data_dir, pipeline, max_files: Optional[int] = None, run_pipeline: bool = True,
-              metadata_only: bool = False):
+              metadata_only: bool = False, files_to_load: Optional[List[str]] = None):
     """
     Creates or loads data_cache.json,
     calls process_video(...) with the given pipeline for each new video.
@@ -159,6 +159,9 @@ def load_data(data_dir, pipeline, max_files: Optional[int] = None, run_pipeline:
     pbar = tqdm(desc="Loading data", position=0)
     if n_files < max_files:
         for file_path in data_dir.rglob("*"):
+            if files_to_load is not None and file_path.name not in files_to_load:
+                logger.info(f"Skipping {file_path.name}")
+                continue
             if file_path.suffix.lower() in ['.mp4', '.avi', '.mov']:
                 pickle_file_path = file_path.parent / f"{file_path.stem}_metadata.pkl" if metadata_only else file_path.with_suffix(".pkl")
                 if pickle_file_path.is_file():
@@ -170,6 +173,7 @@ def load_data(data_dir, pipeline, max_files: Optional[int] = None, run_pipeline:
                 if not csv_path.is_file():
                     logger.warning(f"Missing {csv_path} - skipping")
                     continue
+                logger.info(f"Processing {file_path}")
                 data_dict_for_vid = process_video(file_path.as_posix(), csv_path, pipeline, metadata_only=metadata_only)
                 with open(pickle_file_path, 'wb') as f:
                     pickle.dump(data_dict_for_vid, f)
