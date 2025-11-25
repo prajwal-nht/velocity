@@ -9,9 +9,9 @@ from utils.logging_utils import get_logger
 from utils.profiler import Profiler
 
 # TensorRT imports
-# import tensorrt as trt
-# import pycuda.driver as cuda
-# import pycuda.autoinit  # Ensures CUDA driver is initialized
+import tensorrt as trt
+import pycuda.driver as cuda
+import pycuda.autoinit  # Ensures CUDA driver is initialized
 
 
 class ReID:

@@ -9,9 +9,9 @@ import logging
 from typing import Tuple, List, Dict, Any, Union, Optional
 from utils.profiler import Profiler
 from utils.logging_utils import get_logger
-# import tensorrt as trt
-# import pycuda.driver as cuda
-#import pycuda.autoinit  # Initializes CUDA driver
+import tensorrt as trt
+import pycuda.driver as cuda
+import pycuda.autoinit  # Initializes CUDA driver
 
 
 class YoloInfer:
