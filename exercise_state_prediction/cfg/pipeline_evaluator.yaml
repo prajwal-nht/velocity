@@ -1,0 +1,8 @@
+defaults:
+  - postprocessor: legacy
+  - _self_
+
+test_results_path: ???
+output_path: ???
+movement: squat
+rep_sequence: ["Going Down", "Going Up"]
