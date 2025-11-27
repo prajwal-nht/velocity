@@ -1,4 +1,5 @@
 type: stgcn_mstcn
+state_dict_path: null
 calc_loss_for_all_stages: true
 agg_with_conv: true
 stgcn_cfg:

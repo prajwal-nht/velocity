@@ -14,10 +14,13 @@ from tqdm import tqdm
 
 from exercise_state_prediction.best_metrics_tracker import BestMetricsTracker
 from exercise_state_prediction.data_loaders.data_loader_factory import DataLoaderFactory
+from exercise_state_prediction.data_loaders.datasets.movement_pose_dataset import MovementFrameData
 from exercise_state_prediction.lr_schedulers.lr_scheduler_factory import LRSchedulerFactory
 from exercise_state_prediction.models.model_factory import ModelFactory
 from exercise_state_prediction.optimizers.optimizer_factory import OptimizerFactory
 from exercise_state_prediction.outputs_aggregators.output_aggregator_factory import OutputAggregatorFactory
+from exercise_state_prediction.utils.hydra_utils import apply_overrides
+from exercise_state_prediction.utils.timer import create_timer
 from utils.logging_utils import get_logger
 from utils.profiler import Profiler
 
@@ -74,6 +77,7 @@ class ModelTrainer:
         self._epochs = cfg["epochs"]
         self._output_aggregator = OutputAggregatorFactory.create(cfg["output_aggregator"])
         self._best_metrics_tracker = BestMetricsTracker()
+        self._inference_timer = create_timer(self._device)
 
     def train(self):
         for epoch in tqdm(range(self._epochs)):
@@ -96,6 +100,13 @@ class ModelTrainer:
             self._lr_scheduler.step()
 
         self._logger.info("Finished Training")
+        timing_stats = self._inference_timer.get_statistics()
+        if timing_stats is not None:
+            self._logger.info(f"Validation Epoch {epoch} - Inference Time (s): "
+                               f"mean={timing_stats['mean']:.6f}, median={timing_stats['median']:.6f}, "
+                               f"min={timing_stats['min']:.6f}, max={timing_stats['max']:.6f}, "
+                               f"5th={timing_stats['p5']:.6f}, 95th={timing_stats['p95']:.6f}")
+            timing_stats.to_csv(self._output_path / "inference_timing.csv", float_format="%.2f")
         Profiler.print()
         for metric, metric_dict in self._best_metrics_tracker.best_metrics.items():
             self._logger.info(f"Best {metric}: {metric_dict['val']:.3f}, epoch: {metric_dict['epoch']}")
@@ -106,12 +117,12 @@ class ModelTrainer:
         n_correct = 0
         n_total = 0
         loss_sum = 0
-        # self._data_loader_train.dataset.preprocess_epoch()
-        for windows, labels, vid_names, frame_idxs in tqdm(self._data_loader_train, total=len(self._data_loader_train),
+        for data in tqdm(self._data_loader_train, total=len(self._data_loader_train),
                                                            desc="Train Epoch"):
+            data: MovementFrameData
             self._optimizer.zero_grad()
-            windows = windows.to(self._device)
-            labels = labels.to(self._device)
+            windows = data.features.to(self._device)
+            labels = data.labels.to(self._device)
 
             outputs = self._model(windows)
             if isinstance(outputs, tuple):
@@ -142,31 +153,37 @@ class ModelTrainer:
         all_outputs = []
         all_vid_names = []
         all_frame_idxs = []
-        for windows, labels, vid_names, frame_idxs in tqdm(self._data_loader_val, total=len(self._data_loader_val),
+        for data in tqdm(self._data_loader_val, total=len(self._data_loader_val),
                                                            desc="Val Epoch"):
-            windows = windows.to(self._device)
-            labels = labels.to(self._device)
+            data: MovementFrameData
+            windows = data.features.to(self._device)
+            labels = data.labels.to(self._device)
 
             with torch.no_grad():
+                # Measure forward pass time
+                self._inference_timer.start()
                 outputs = self._model(windows)
+                self._inference_timer.stop()
             if isinstance(outputs, tuple):
                 outputs = outputs[0]
             n_total += labels.size(0)
             all_outputs.append(nn.functional.softmax(outputs, dim=-1))
             all_labels.append(labels)
-            all_vid_names.extend(vid_names)
-            all_frame_idxs.append(frame_idxs)
+            all_vid_names.extend(data.name)
+            all_frame_idxs.append(data.frame_idx)
 
         all_labels = torch.cat(all_labels, dim=0).detach().cpu()
         all_frame_idxs = torch.cat(all_frame_idxs, dim=0)
         all_outputs = torch.cat(all_outputs, dim=0).detach().cpu()
-        vid_names, outputs_agg, frame_idxs_agg, labels_agg = self._output_aggregator.agg(all_outputs, all_vid_names,
-                                                                                         all_frame_idxs, all_labels)
+        vid_names, outputs_agg, frame_idxs_agg, vars_agg = self._output_aggregator.agg(all_outputs, all_vid_names,
+                                                                                         all_frame_idxs, additional_vars={
+                                                                                           "labels": all_labels})
+        labels_agg = vars_agg["labels"]
 
         idxs_per_movement = {}
         idxs_per_source = {}
         for i_vid, vid_name in enumerate(vid_names):
-            movement, source = self._data_loader_val.dataset.get_vid_metadata(vid_name)
+            movement, source, fps = self._data_loader_val.dataset.get_vid_metadata(vid_name)
             idxs_per_movement.setdefault(movement, []).append(i_vid)
             idxs_per_source.setdefault(source, []).append(i_vid)
 
@@ -219,4 +236,5 @@ def main(cfg):
 
 
 if __name__ == "__main__":
+    apply_overrides()
     main()

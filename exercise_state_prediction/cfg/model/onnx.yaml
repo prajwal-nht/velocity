@@ -1,0 +1,2 @@
+type: onnx
+model_path: checkpoints/ex_squat.onnx

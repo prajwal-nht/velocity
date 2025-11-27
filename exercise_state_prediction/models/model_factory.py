@@ -2,8 +2,10 @@ from typing import Any, Dict
 
 import torch
 from torch import nn
+import onnxruntime as ort
 
 from exercise_state_prediction.models.gru_pred_all_sequence import GRUPredAllSequence
+from exercise_state_prediction.models.model_onnx import ModelOnnx
 from exercise_state_prediction.models.stgcn_mstcn import StgcnMstcn
 from models.bigru import ImprovedBiGRUModel
 
@@ -17,9 +19,11 @@ class ModelFactory:
     @staticmethod
     def create_model(cfg: Dict[str, Any], device: torch.device) -> nn.Module:
         model_type = cfg.pop("type")
-        state_dict_path = cfg.pop("state_dict_path", None)
+        if model_type == "onnx":
+            return ModelOnnx(**cfg, use_gpu=device.type == "cuda")
         if model_type not in MODEL_MAPPING:
             raise ValueError(f"Unknown model type: {model_type}")
+        state_dict_path = cfg.pop("state_dict_path", None)
         model = MODEL_MAPPING[model_type](**cfg).to(device)
         if state_dict_path is not None:
             state_dict = torch.load(state_dict_path, map_location=device)

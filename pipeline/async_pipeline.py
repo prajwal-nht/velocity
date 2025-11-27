@@ -53,13 +53,14 @@ class AsyncPipeline:
         self.pipeline_running = False
 
         # read queue sizes
-        qs = self.cfg["queue_sizes"]
-        self.frame_queue = asyncio.Queue(maxsize=qs["frame"])
-        self.det_queue = asyncio.Queue(maxsize=qs["detection"])
-        self.reid_queue = asyncio.Queue(maxsize=qs["reid"])
-        self.track_queue = asyncio.Queue(maxsize=qs["tracking"])
-        self.pose_queue = asyncio.Queue(maxsize=qs["pose"])
-        self.draw_queue = asyncio.Queue(maxsize=qs["draw"])
+        # Store queue sizes but don't create queues yet (they need an event loop)
+        self.queue_sizes = self.cfg["queue_sizes"]
+        self.frame_queue = None
+        self.det_queue = None
+        self.reid_queue = None
+        self.track_queue = None
+        self.pose_queue = None
+        self.draw_queue = None
 
         self.mtracker.reset()
         self.pose_model.reset()
@@ -77,8 +78,20 @@ class AsyncPipeline:
 
         Profiler.print(self.logger)
 
+    def _initialize_queues(self):
+        """Initialize async queues. Must be called when event loop is running."""
+        qs = self.queue_sizes
+        self.frame_queue = asyncio.Queue(maxsize=qs["frame"])
+        self.det_queue = asyncio.Queue(maxsize=qs["detection"])
+        self.reid_queue = asyncio.Queue(maxsize=qs["reid"])
+        self.track_queue = asyncio.Queue(maxsize=qs["tracking"])
+        self.pose_queue = asyncio.Queue(maxsize=qs["pose"])
+        self.draw_queue = asyncio.Queue(maxsize=qs["draw"])
+
     async def clear_queues(self):
         """Flush all items from every queue so next run is fresh."""
+        if self.frame_queue is None:
+            return  # Queues not initialized yet
         self.logger.info("Clearing all pipeline queues...")
         for q in [self.frame_queue, self.det_queue, self.reid_queue, self.track_queue, self.pose_queue,
                   self.draw_queue]:
@@ -138,7 +151,7 @@ class AsyncPipeline:
                 if frame_id is None:
                     if batch_frames:
                         await self._run_detection_batch(batch_ids, batch_frames, batch_timestamps)
-                    await self.det_queue.put((None, None, None))
+                    await self.det_queue.put((None, None, None, None))
                     break
 
                 batch_frames.append(frame)
@@ -341,6 +354,12 @@ class AsyncPipeline:
     async def start_pipeline(self, exercise_name="squat", member_id='', user_height=0):
         """Create tasks to run pipeline.  Resets and flushes queues, then starts tasks in background."""
         self.logger.info(f'running for member={member_id}')
+        # Initialize queues if not already done (must be done within event loop)
+        if self.frame_queue is None:
+            self._initialize_queues()
+
+        # Clear any existing queue items
+        await self.clear_queues()
         if self.pipeline_running:
             self.logger.info("Pipeline is already running.")
             return

@@ -1,0 +1,23 @@
+alpha: 0.9
+flat_thresh: 0.0005
+max_invalid_transitions: 2
+min_bbox_change: 5   # percent, use 0-100
+min_duration_up: 3
+min_duration_down: 3
+state_threshold: 3
+
+# Optional: label definitions, if you'd prefer them here
+label_descriptions:
+  -1: "Unknown"
+  0: "Unlabeled"
+  1: "Rest up"
+  2: "Going Up"
+  3: "Rest down"
+  4: "Going Down"
+  5: "Special"
+
+pose_sequence_per_movement:
+  squat: [ 4, 2 ]
+  shoulder: [ 2, 4 ]
+  deadlift: [ 2, 4 ]
+  clean: [ 2, 4 ]
