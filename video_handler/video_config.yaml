@@ -9,7 +9,7 @@ video_path: "/Users/daniel/data/jetsons_data/parish/rack3/2025_10_28_16_51_42.mp
 rotation: 0 # 270
 
 # Whether to record the frames to an output file
-record_output: true
+record_output: false # true
 output_path: "output"
 
 # Desired FPS (the system tries to capture or skip frames to maintain this)
