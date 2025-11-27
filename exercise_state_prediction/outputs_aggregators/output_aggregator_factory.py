@@ -11,6 +11,7 @@ AGGREGATOR_MAPPING = {
 class OutputAggregatorFactory:
     @staticmethod
     def create(cfg: Dict[str, Any]):
-        if cfg["type"] not in AGGREGATOR_MAPPING:
-            raise ValueError(f"Unknown output aggregator type: {cfg['type']}")
-        return AGGREGATOR_MAPPING[cfg["type"]]()
+        aggregator_type = cfg.pop("type")
+        if aggregator_type not in AGGREGATOR_MAPPING:
+            raise ValueError(f"Unknown output aggregator type: {aggregator_type}")
+        return AGGREGATOR_MAPPING[aggregator_type](**cfg)
