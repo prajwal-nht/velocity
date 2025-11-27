@@ -1,21 +1,14 @@
 import json
-import logging
-import os
 import random
-from functools import partial
 from pathlib import Path
 from typing import Dict, Any, Union, Literal, Optional, List, Tuple
 
 import pandas as pd
-import torch
 from torch.utils.data import DataLoader
 
-from exercise_state_prediction.data_loaders.datasets.exercise_data import lstm_custom_collate_fn
-# from exercise_state_prediction.data_loaders.datasets.exercise_data import ExerciseData, lstm_custom_collate_fn
-from exercise_state_prediction.data_loaders.datasets.movement_pose_dataset import MovementPoseDataset
+from exercise_state_prediction.data_loaders.datasets.movement_pose_dataset import MovementPoseDataset, \
+    frame_data_collate_fn
 from exercise_state_prediction.data_loaders.datasets.subset_passthrough import SubsetPassthrough
-from train_pipeline.ExerciseData import ExerciseData
-from utils.logging_utils import get_logger
 
 
 class DataLoaderFactory:
@@ -58,18 +51,7 @@ class DataLoaderFactory:
         metadata_for_phase = metadata.loc[
             (metadata["split"] == phase) & (metadata["source"].isin(sources_per_phase[phase])) & (
                 metadata["movement"].isin(movements_per_phase[phase]))]
-        with open("/Users/daniel/experiments/1/data_cache.json", 'r') as f:
-            data_cache = json.load(f)
-        with open("/Users/daniel/data/splits/squat_split_filtered.json", 'r') as f:
-            data_split = json.load(f)
-        files_from_split = [Path(f).name for f in data_split[phase]]
-        cache_for_files = {k: v for k, v in data_cache.items() if k in files_from_split}
-        # dataset = ExerciseData(cache_for_files, window_size=cfg["window_size"], stride=cfg["stride"],
-        #                        label_strategy=cfg["label_strategy"],
-        #                        feature_extractor_cfg=cfg["feature_extractors"][phase],
-        #                        augmentations=None, is_train=False,
-        #                        logger=None, debug=True, norm_features=False, )
-        # dataset = ExerciseData(dat)
+
         dataset = MovementPoseDataset(data_path=cfg["data_path"], metadata=metadata_for_phase,
                                       window_size=cfg["window_size"], stride=cfg["stride"],
                                       label_strategy=cfg["label_strategy"],
@@ -82,7 +64,7 @@ class DataLoaderFactory:
             dataset,
             batch_size=cfg["batch_size"],
             shuffle=phase == "train",
-            collate_fn=lstm_custom_collate_fn
+            collate_fn=frame_data_collate_fn
         )
         videos_for_phase = metadata_for_phase.index.tolist()
         source_support_for_phase = metadata_for_phase["source"].value_counts()
