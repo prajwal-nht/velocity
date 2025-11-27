@@ -14,11 +14,9 @@ class FeatureExtractorEngineered:
         self._beta = beta
         self._pose_size = pose_size + len(features_cfg)
         self._features_cfg = features_cfg
-        if norm_type == "local_ema":
-            self._use_ema_norm = True
-            self._factor_xy = np.ones(3)
+        if norm_type == "ema":
+            self._factor_xy = np.ones(2)
         else:
-            self._use_ema_norm = False
             self._factor_xy = None
 
     def extract(self, lms: np.ndarray, frame_width: Optional[Union[float, int]],
@@ -26,18 +24,13 @@ class FeatureExtractorEngineered:
         if self._norm_type == "ema":
             if lms.size == 0:
                 return np.zeros(self._pose_size, np.float32)
-            centered = lms - lms.mean(0)
+            centered = lms - lms.mean(1, keepdims=True)
+            norm = np.zeros_like(centered)
             max_vals_per_frame = np.max(np.abs(centered[:, :, :2]), axis=1)
-            scale_ema = np.zeros_like(max_vals_per_frame)
-            scale_ema[0] = max_vals_per_frame[0]
-            for i in range(1, centered.shape[0]):
-                scale_ema[i, :2] = self._beta * scale_ema[i - 1] + (1 - self._beta) * max_vals_per_frame[i]
-            # self._factor_xy = self._beta * self._factor_xy + (1 - self._beta) * np.max(np.abs(centered), 0)
-            # self._factor_xy[self._factor_xy == 0] = 1
-            norm = centered.copy()
-            norm[:, :, :2] /= np.expand_dims(scale_ema, 1)
-            # norm = centered / scale_ema
-            # norm[..., -1] = lms[..., -1]
+            for i in range(centered.shape[0]):
+                self._factor_xy = self._beta * self._factor_xy + (1 - self._beta) * max_vals_per_frame[i]
+                self._factor_xy[self._factor_xy == 0] = 1
+                norm[i, :, :2] = centered[i, :, :2] / self._factor_xy
         elif self._norm_type == "local":
             centered = lms.copy()
             centered[..., :2] -= lms[..., :2].mean(1, keepdims=True)
