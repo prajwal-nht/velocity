@@ -99,9 +99,8 @@ class GPUTimer(BaseTimer):
         self._end_event.record()
         torch.cuda.synchronize()
         elapsed_ms = self._start_event.elapsed_time(self._end_event)
-        elapsed_sec = elapsed_ms / 1000.0  # Convert to seconds
-        self._record_time(elapsed_sec)
-        return elapsed_sec
+        self._record_time(elapsed_ms)
+        return elapsed_ms
 
 
 def create_timer(device: torch.device) -> BaseTimer:

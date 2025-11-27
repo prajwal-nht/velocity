@@ -102,7 +102,7 @@ class ModelTrainer:
         self._logger.info("Finished Training")
         timing_stats = self._inference_timer.get_statistics()
         if timing_stats is not None:
-            self._logger.info(f"Validation Epoch {epoch} - Inference Time (s): "
+            self._logger.info(f"Validation Inference Time (ms): "
                                f"mean={timing_stats['mean']:.6f}, median={timing_stats['median']:.6f}, "
                                f"min={timing_stats['min']:.6f}, max={timing_stats['max']:.6f}, "
                                f"5th={timing_stats['p5']:.6f}, 95th={timing_stats['p95']:.6f}")
