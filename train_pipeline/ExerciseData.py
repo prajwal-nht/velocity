@@ -127,6 +127,8 @@ def process_video(video_path, csv_path, pipeline, metadata_only: bool = False):
     Uses pipeline to get skeleton for each frame, plus label. Then
     retrieves metadata like frame_width, fps, etc.
     """
+    if pipeline is None:
+        pipeline = VideoPosePipeline(logger=logger, debug=True)
     pipeline.logger.info(f"[process_video] Processing video={video_path}")
     video_dict = {}
     with Profiler("ProcessVideo"):

@@ -21,8 +21,8 @@ def _parse_args():
 def main():
     args = _parse_args()
     logger = get_logger(__name__, log_dir="logs", level=logging.DEBUG)
-    pipeline = VideoPosePipeline(logger=logger, debug=True)
-    full_cache = load_data(args.data_dir, pipeline, metadata_only=args.metadata_only, files_to_load=args.files,
+    # pipeline = VideoPosePipeline(logger=logger, debug=True)
+    full_cache = load_data(args.data_dir, pipeline=None, metadata_only=args.metadata_only, files_to_load=args.files,
                            override_existing=args.override, dest_path=args.dest_path)
     logger.info(f"Loaded {len(full_cache)} videos.")
     logger.info("Finished loading data")
