@@ -1,3 +1,6 @@
+import pickle
+from pathlib import Path
+
 import cv2
 import time
 import os
@@ -169,6 +172,7 @@ def test_pose_analysis_flow(model_type="squat", save_output=False, show=False, d
     dt = []
     total_reps = 0
     pbar = tqdm(total=0, position=0)  # total=0 lets it run indefinitely
+    all_skeletons, all_labels, all_bboxes, all_coms = [], [], [], []
     while True:
         frame = vh.read_frame()
         if frame is None:
@@ -218,8 +222,11 @@ def test_pose_analysis_flow(model_type="squat", save_output=False, show=False, d
         updated_means = mtracker.last_updated_means
         # 4) Draw results
         frame_out = draw_tracker_debug(frame, det_dict, updated_means, mtracker, frame_shape=frame.shape[:2])
-        last_bbox = mtracker.last_bbox.tolist()
+        last_bbox = mtracker.last_bbox.tolist() if mtracker.last_bbox is not None else [0, 0, 0, 0]
         last_center = mtracker.track_history[-1] if len(mtracker.track_history) else (0, 0)
+        all_bboxes.append(last_bbox)
+        all_skeletons.append(landmarks)
+        all_coms.append(last_center)
 
         rep_count, cur_tag = pam.process_frame(landmarks, last_center[1], frame_count, timestamp, last_bbox)
         if debug and total_reps != rep_count:
@@ -246,6 +253,13 @@ def test_pose_analysis_flow(model_type="squat", save_output=False, show=False, d
     if out_writer:
         out_writer.release()
     cv2.destroyAllWindows()
+
+    all_bboxes = np.stack(all_bboxes)
+    all_skeletons = np.stack(all_skeletons)
+    all_coms = np.stack(all_coms)
+
+    with open(Path('output') / f"{Path(vh.video_path).stem}.pkl", "wb") as f:
+        pickle.dump({"bboxes": all_bboxes, "skeletons": all_skeletons, "coms": all_coms}, f)
 
     total_time = sum(dt)
     avg_fps = frame_count / total_time if total_time else 0
