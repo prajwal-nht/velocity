@@ -197,6 +197,8 @@ class ModelTrainer:
                                                                                      suffix="",
                                                                                      idxs=list(range(len(labels_agg))),
                                                                                      outputs_agg=outputs_agg)
+        timing_stats = self._inference_timer.get_statistics()
+        self._summary_writer.add_scalar("inference_time", timing_stats["median"], epoch)
         fscore_mean = (fscores_dict["Going Up"] + fscores_dict[
             "Going Down"]) / 2 if "Going Up" in fscores_dict and "Going Down" in fscores_dict else 0.0
 
