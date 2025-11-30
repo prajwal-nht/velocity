@@ -145,7 +145,8 @@ def process_video(video_path, csv_path, pipeline, metadata_only: bool = False):
 
 
 def load_data(data_dir, pipeline, max_files: Optional[int] = None, run_pipeline: bool = True,
-              metadata_only: bool = False, files_to_load: Optional[List[str]] = None, override_existing: bool = False):
+              metadata_only: bool = False, files_to_load: Optional[List[str]] = None, override_existing: bool = False,
+              dest_path: Optional[Path] = None):
     """
     Creates or loads data_cache.json,
     calls process_video(...) with the given pipeline for each new video.
@@ -163,7 +164,11 @@ def load_data(data_dir, pipeline, max_files: Optional[int] = None, run_pipeline:
                 logger.info(f"Skipping {file_path.name}")
                 continue
             if file_path.suffix.lower() in ['.mp4', '.avi', '.mov']:
-                pickle_file_path = file_path.parent / f"{file_path.stem}_metadata.pkl" if metadata_only else file_path.with_suffix(".pkl")
+                if dest_path is None:
+                    pickle_file_path = file_path.parent / f"{file_path.stem}_metadata.pkl" if metadata_only else file_path.with_suffix(".pkl")
+                else:
+                    pickle_file_path = dest_path / file_path.relative_to(data_dir).parent / f"{file_path.stem}_metadata.pkl" if metadata_only else dest_path / file_path.relative_to(data_dir).with_suffix(".pkl")
+                    pickle_file_path.parent.mkdir(parents=True, exist_ok=True)
                 if not override_existing and pickle_file_path.is_file():
                     with open(pickle_file_path, 'rb') as f:
                         data_dict_for_vid = pickle.load(f)
