@@ -137,8 +137,8 @@ class MovementPoseDataset(Dataset):
                 vid_data["labels"] = [label_idx_mapping[label] for label in vid_data["labels"]]
             vids_data.append(VideoData(features=torch.tensor(
                 self._feature_extractor.extract(np.array(vid_data["skeletons"], dtype=np.float32),
-                                                frame_width=vid_data["frame_width"],
-                                                frame_height=vid_data["frame_height"]), dtype=torch.float),
+                                                frame_width=vid_data.get("frame_width"),
+                                                frame_height=vid_data.get("frame_height")), dtype=torch.float),
                 labels=torch.tensor(vid_data["labels"], dtype=torch.long),
                 movement=vid_metadata["movement"],
                 name=vid_name,
