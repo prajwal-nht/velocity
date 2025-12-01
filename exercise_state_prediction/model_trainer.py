@@ -63,9 +63,9 @@ class ModelTrainer:
             self._label_mapping = new_label_mapping
         else:
             label_idx_mapping = None
-        self._data_loader_train, self._data_loader_val = DataLoaderFactory.create_train_data_loaders(
+        self._data_loader_train, self._data_loader_val, movement_ids = DataLoaderFactory.create_train_data_loaders(
             cfg=cfg["data_loaders"], label_idx_mapping=label_idx_mapping, output_path=self._output_path,)
-        self._model = ModelFactory.create_model(cfg["model"], device=self._device)
+        self._model = ModelFactory.create_model(cfg["model"], device=self._device, movements=movement_ids)
 
         self._tensorboard_log_dir = Path(cfg["tensorboard_path"])
         self._tensorboard_log_dir.mkdir(parents=True, exist_ok=True)
@@ -124,7 +124,10 @@ class ModelTrainer:
             windows = data.features.to(self._device)
             labels = data.labels.to(self._device)
 
-            outputs = self._model(windows)
+            if self._model.agg_per_movement:
+                outputs = self._model(windows, movements=data.movement_id)
+            else:
+                outputs = self._model(windows)
             if isinstance(outputs, tuple):
                 outputs, outputs_for_loss = outputs
             else:
@@ -162,7 +165,10 @@ class ModelTrainer:
             with torch.no_grad():
                 # Measure forward pass time
                 self._inference_timer.start()
-                outputs = self._model(windows)
+                if self._model.agg_per_movement:
+                    outputs = self._model(windows, movements=data.movement_id)
+                else:
+                    outputs = self._model(windows)
                 self._inference_timer.stop()
             if isinstance(outputs, tuple):
                 outputs = outputs[0]

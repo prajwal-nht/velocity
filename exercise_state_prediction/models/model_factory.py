@@ -24,6 +24,7 @@ class ModelFactory:
         if model_type not in MODEL_MAPPING:
             raise ValueError(f"Unknown model type: {model_type}")
         state_dict_path = cfg.pop("state_dict_path", None)
+        cfg["movements"] = movements
         model = MODEL_MAPPING[model_type](**cfg).to(device)
         if state_dict_path is not None:
             state_dict = torch.load(state_dict_path, map_location=device)

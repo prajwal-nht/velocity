@@ -25,7 +25,7 @@ class DataLoaderFactory:
         cls._dump_artifacts(movement_support=movement_support, output_path=output_path, source_support=source_support,
                             split=data_split, split_file_name="data_split.json")
 
-        return train_data_loader, val_data_loader
+        return train_data_loader, val_data_loader, train_data_loader.dataset.movement_ids
 
     @classmethod
     def create_test_data_loader(cls, cfg: Dict[str, Any], output_path: Path, label_idx_mapping: Optional[Dict[int, int]] = None) -> DataLoader:
