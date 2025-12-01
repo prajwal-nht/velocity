@@ -80,10 +80,11 @@ class MovementPoseDataset(Dataset):
         # vid_name = self._vid_names[vid_idx]
 
         seq_start_frame = vid_data.start_frames[idx - self._vid_start_idx[vid_idx]]
-        features = vid_data.features[seq_start_frame:seq_start_frame + self._window_size]
-        labels = vid_data.labels[seq_start_frame:seq_start_frame + self._window_size]
-        bboxes = vid_data.bboxes[seq_start_frame:seq_start_frame + self._window_size] if vid_data.bboxes is not None else None
-        coms = vid_data.coms[seq_start_frame:seq_start_frame + self._window_size] if vid_data.coms is not None else None
+        arrs_start_idx = seq_start_frame - vid_data.start_frames[0]
+        features = vid_data.features[arrs_start_idx:arrs_start_idx + self._window_size]
+        labels = vid_data.labels[arrs_start_idx:arrs_start_idx + self._window_size]
+        bboxes = vid_data.bboxes[arrs_start_idx:arrs_start_idx + self._window_size] if vid_data.bboxes is not None else None
+        coms = vid_data.coms[arrs_start_idx:arrs_start_idx + self._window_size] if vid_data.coms is not None else None
 
         frame_idx, labels, coms, bboxes = self._get_vars_by_labeling_strategy(labels, seq_start_frame, coms=coms,
                                                                               bboxes=bboxes)
