@@ -17,8 +17,10 @@ from tqdm import tqdm
 
 from object_detector.yolo_infer import YoloInfer
 from pose_analysis.pose_analysis_model import PoseAnalysisModel
+from pose_analysis.test_pose_analysis import display_label
 from reid.reid_extractor import ReID
 from tracker.mtracker import Mtracker
+from tracker.test_tracker import draw_tracker_debug
 from utils.logging_utils import get_logger
 from utils.profiler import Profiler
 # local imports
@@ -37,7 +39,8 @@ class VideoPosePipeline:
       5) returns a skeleton and label for each frame.
     """
 
-    def __init__(self, logger=None, debug=True):
+    def __init__(self, logger=None, debug=True, debug_path: Optional[Path] = None):
+        self._debug_path = debug_path
         self.logger = logger or get_logger(__name__, log_dir="logs", level=logging.DEBUG if debug else logging.INFO)
         self.debug = debug
 
@@ -58,6 +61,7 @@ class VideoPosePipeline:
         Returns:
             A tuple (all_features, all_labels).
         """
+
         with Profiler("PipelineRunOnVideo"):
             self.logger.info(f"Running pipeline on video: {video_path}")
             # switch VideoHandler source
@@ -70,6 +74,17 @@ class VideoPosePipeline:
                 return all_skeletons, all_labels
 
             labels_df = pd.read_csv(csv_path)
+            if self._debug_path is not None:
+                self._debug_path.mkdir(exist_ok=True, parents=True)
+                fourcc = cv2.VideoWriter_fourcc(*'mp4v')
+                width = int(self.vh.cap.get(cv2.CAP_PROP_FRAME_WIDTH))
+                height = int(self.vh.cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+                if self.vh.rotation in [90, 270]:
+                    width, height = height, width
+                fps = self.vh.required_fps
+                out_writer = cv2.VideoWriter((self._debug_path / Path(video_path).name).as_posix(), fourcc, fps, (width, height))
+            else:
+                out_writer = None
 
             while True:
                 frame = self.vh.read_frame()
@@ -101,6 +116,8 @@ class VideoPosePipeline:
                 last_bbox = self.mtracker.last_bbox.tolist() if self.mtracker.last_bbox is not None else [0, 0, 0, 0]
                 # updated_means = self.mtracker.last_updated_means
                 com = self.mtracker.track_history[-1][:2] if len(self.mtracker.track_history) else [0, 0]
+                frame_out = draw_tracker_debug(frame, det_dict, self.mtracker.last_updated_means, self.mtracker,
+                                               frame_shape=frame.shape[:2])
 
                 # get label if possible
                 label = -1
@@ -108,7 +125,9 @@ class VideoPosePipeline:
                     row = labels_df.loc[labels_df['Frame'] == frame_id]
                     if not row.empty:
                         label = max(0, int(row['Tag'].values[0]))
-
+                frame_out = display_label(frame_out, label)
+                if out_writer:
+                    out_writer.write(frame_out)
                 # increase frame count
                 frame_id += 1
 
@@ -119,16 +138,18 @@ class VideoPosePipeline:
 
         # end while
         self.vh.release()
+        if out_writer:
+            out_writer.release()
         return np.array(all_skeletons), np.array(all_labels), np.array(all_bboxes), np.array(all_coms)
 
 
-def process_video(video_path, csv_path, pipeline, metadata_only: bool = False):
+def process_video(video_path, csv_path, pipeline, metadata_only: bool = False, debug_path: Optional[Path] = None):
     """
     Uses pipeline to get skeleton for each frame, plus label. Then
     retrieves metadata like frame_width, fps, etc.
     """
     if pipeline is None:
-        pipeline = VideoPosePipeline(logger=logger, debug=True)
+        pipeline = VideoPosePipeline(logger=logger, debug=True, debug_path=debug_path)
     pipeline.logger.info(f"[process_video] Processing video={video_path}")
     video_dict = {}
     with Profiler("ProcessVideo"):
@@ -148,7 +169,7 @@ def process_video(video_path, csv_path, pipeline, metadata_only: bool = False):
 
 def load_data(data_dir, pipeline, max_files: Optional[int] = None, run_pipeline: bool = True,
               metadata_only: bool = False, files_to_load: Optional[List[str]] = None, override_existing: bool = False,
-              dest_path: Optional[Path] = None):
+              dest_path: Optional[Path] = None, debug_path: Optional[Path] = None):
     """
     Creates or loads data_cache.json,
     calls process_video(...) with the given pipeline for each new video.
@@ -162,14 +183,17 @@ def load_data(data_dir, pipeline, max_files: Optional[int] = None, run_pipeline:
     pbar = tqdm(desc="Loading data", position=0)
     if n_files < max_files:
         for file_path in data_dir.rglob("*"):
-            if files_to_load is not None and file_path.name not in files_to_load:
+            if files_to_load is not None and file_path.stem not in files_to_load:
                 logger.info(f"Skipping {file_path.name}")
                 continue
             if file_path.suffix.lower() in ['.mp4', '.avi', '.mov']:
                 if dest_path is None:
-                    pickle_file_path = file_path.parent / f"{file_path.stem}_metadata.pkl" if metadata_only else file_path.with_suffix(".pkl")
+                    pickle_file_path = file_path.parent / f"{file_path.stem}_metadata.pkl" if metadata_only else file_path.with_suffix(
+                        ".pkl")
                 else:
-                    pickle_file_path = dest_path / file_path.relative_to(data_dir).parent / f"{file_path.stem}_metadata.pkl" if metadata_only else dest_path / file_path.relative_to(data_dir).with_suffix(".pkl")
+                    pickle_file_path = dest_path / file_path.relative_to(
+                        data_dir).parent / f"{file_path.stem}_metadata.pkl" if metadata_only else dest_path / file_path.relative_to(
+                        data_dir).with_suffix(".pkl")
                     pickle_file_path.parent.mkdir(parents=True, exist_ok=True)
                 if not override_existing and pickle_file_path.is_file():
                     with open(pickle_file_path, 'rb') as f:
@@ -181,7 +205,8 @@ def load_data(data_dir, pipeline, max_files: Optional[int] = None, run_pipeline:
                     logger.warning(f"Missing {csv_path} - skipping")
                     continue
                 logger.info(f"Processing {file_path}")
-                data_dict_for_vid = process_video(file_path.as_posix(), csv_path, pipeline, metadata_only=metadata_only)
+                data_dict_for_vid = process_video(file_path.as_posix(), csv_path, pipeline, metadata_only=metadata_only,
+                                                  debug_path=debug_path)
                 with open(pickle_file_path, 'wb') as f:
                     pickle.dump(data_dict_for_vid, f)
                 data_dict[file_path.relative_to(data_dir).as_posix()] = data_dict_for_vid
