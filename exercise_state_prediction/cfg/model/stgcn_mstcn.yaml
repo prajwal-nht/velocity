@@ -4,6 +4,7 @@ calc_loss_for_all_stages: true
 agg_with_conv: true
 middle_layers_sizes: null
 agg_after_mid: false
+agg_per_movement: false
 stgcn_cfg:
   in_channels: 3
   edge_importance_weighting: True
