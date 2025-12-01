@@ -67,8 +67,9 @@ class DataLoaderFactory:
             shuffle=phase == "train",
             collate_fn=frame_data_collate_fn
         )
-        videos_for_phase = metadata_for_phase.index.tolist()
-        source_support_for_phase = metadata_for_phase["source"].value_counts()
-        movement_support_for_phase = metadata_for_phase["movement"].value_counts()
+        vids_metadata = dataset.get_vids_metadata()
+        videos_for_phase = vids_metadata["vid_name"].tolist()
+        source_support_for_phase = vids_metadata["source"].value_counts()
+        movement_support_for_phase = vids_metadata["movement"].value_counts()
         # support_for_phase
         return data_loader, source_support_for_phase, movement_support_for_phase, videos_for_phase

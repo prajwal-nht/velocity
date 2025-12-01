@@ -95,6 +95,12 @@ class MovementPoseDataset(Dataset):
         vid_idx = self._vid_names.index(vid_name)
         return self._vids_data[vid_idx].movement, self._vids_data[vid_idx].source, self._vids_data[vid_idx].fps
 
+    def get_vids_metadata(self) -> pd.DataFrame:
+        return pd.DataFrame({"vid_name": self._vid_names,
+                             "movement": [vid_data.movement for vid_data in self._vids_data],
+                             "source": [vid_data.source for vid_data in self._vids_data],
+                             "fps": [vid_data.fps for vid_data in self._vids_data]})
+
     def _get_vars_by_labeling_strategy(self, labels: torch.Tensor, seq_start_frame: int, coms: torch.Tensor,
                                        bboxes: torch.Tensor) -> Tuple[
         Union[int, torch.Tensor], Union[int, torch.Tensor], Union[int, torch.Tensor], Union[int, torch.Tensor]]:
