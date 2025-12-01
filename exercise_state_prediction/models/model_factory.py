@@ -1,8 +1,7 @@
-from typing import Any, Dict
+from typing import Any, Dict, List
 
 import torch
 from torch import nn
-import onnxruntime as ort
 
 from exercise_state_prediction.models.gru_pred_all_sequence import GRUPredAllSequence
 from exercise_state_prediction.models.model_onnx import ModelOnnx
@@ -17,7 +16,7 @@ MODEL_MAPPING = {
 
 class ModelFactory:
     @staticmethod
-    def create_model(cfg: Dict[str, Any], device: torch.device) -> nn.Module:
+    def create_model(cfg: Dict[str, Any], device: torch.device, movements: List[str]) -> nn.Module:
         model_type = cfg.pop("type")
         if model_type == "onnx":
             return ModelOnnx(**cfg, use_gpu=device.type == "cuda")
