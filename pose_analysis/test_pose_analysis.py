@@ -19,6 +19,11 @@ from tracker.test_tracker import draw_tracker_debug
 from pose_analysis.pose_analysis_model import PoseAnalysisModel
 from utils.profiler import Profiler
 
+def display_label(frame: np.ndarray, label: int):
+    cv2.putText(frame,
+                f'\nLabel: {label}',
+                (30, 30), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 255, 0), 1)
+    return frame
 
 def display_debug_info(frame: np.ndarray, pam: PoseAnalysisModel):
     """
