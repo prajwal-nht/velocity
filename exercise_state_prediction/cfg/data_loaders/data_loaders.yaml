@@ -4,14 +4,11 @@ defaults:
   - feature_extractor@feature_extractors.test: joint
 
 data_path: ${oc.env:DATA_PATH}
-#data_split_path: ${oc.env:DATA_SPLIT_PATH}
 window_size: 16
 stride: 1
 label_strategy: "all"
 batch_size: 32
 subset_size: null
-start_idx: 0
-#norm_features: false
 sources_per_phase:
   train: [legacy, parish]
   val: [legacy, parish]
@@ -20,3 +17,7 @@ movements_per_phase:
   train: [squat, front_squat]
   val: [squat, front_squat]
   test: [squat, front_squat]
+start_idx_per_phase:
+  train: 0
+  val: 0
+  test: 0
