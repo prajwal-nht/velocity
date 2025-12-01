@@ -123,9 +123,10 @@ class ModelTrainer:
             self._optimizer.zero_grad()
             windows = data.features.to(self._device)
             labels = data.labels.to(self._device)
+            movement_ids = data.movement_id.to(self._device)
 
             if self._model.agg_per_movement:
-                outputs = self._model(windows, movements=data.movement_id)
+                outputs = self._model(windows, movements=movement_ids)
             else:
                 outputs = self._model(windows)
             if isinstance(outputs, tuple):
@@ -161,12 +162,13 @@ class ModelTrainer:
             data: MovementFrameData
             windows = data.features.to(self._device)
             labels = data.labels.to(self._device)
+            movement_ids = data.movement_id.to(self._device)
 
             with torch.no_grad():
                 # Measure forward pass time
                 self._inference_timer.start()
                 if self._model.agg_per_movement:
-                    outputs = self._model(windows, movements=data.movement_id)
+                    outputs = self._model(windows, movements=movement_ids)
                 else:
                     outputs = self._model(windows)
                 self._inference_timer.stop()
