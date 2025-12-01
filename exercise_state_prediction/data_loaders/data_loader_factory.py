@@ -56,7 +56,8 @@ class DataLoaderFactory:
                                       window_size=cfg["window_size"], stride=cfg["stride"],
                                       label_strategy=cfg["label_strategy"],
                                       feature_extractor_cfg=cfg["feature_extractors"][phase],
-                                      label_idx_mapping=label_idx_mapping)
+                                      label_idx_mapping=label_idx_mapping,
+                                      start_idx=cfg.get("start_idx", 0))
         if cfg.get("subset_size") is not None:
             indices = random.sample(range(len(dataset)), cfg["subset_size"])
             dataset = SubsetPassthrough(dataset, indices)

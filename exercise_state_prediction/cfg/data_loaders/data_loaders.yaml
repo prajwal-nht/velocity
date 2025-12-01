@@ -10,6 +10,7 @@ stride: 1
 label_strategy: "all"
 batch_size: 32
 subset_size: null
+start_idx: 0
 #norm_features: false
 sources_per_phase:
   train: [legacy, parish]

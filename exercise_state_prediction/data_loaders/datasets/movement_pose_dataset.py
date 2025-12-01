@@ -59,7 +59,7 @@ class MovementPoseDataset(Dataset):
     def __init__(self, data_path: str, metadata: pd.DataFrame, window_size: int, stride: int,
                  feature_extractor_cfg: Dict[str, Any],
                  label_strategy: Literal["first", "last", "middle", "all"],
-                 label_idx_mapping: Optional[Dict[int, int]] = None):
+                 label_idx_mapping: Optional[Dict[int, int]] = None, start_idx: int = 0):
         self._logger = get_logger(__name__, log_dir="logs", level=logging.DEBUG)
         self._window_size = window_size
         self._stride = stride
@@ -68,7 +68,7 @@ class MovementPoseDataset(Dataset):
         self._feature_extractor = FeatureExtractorFactory.create(feature_extractor_cfg)
 
         self._vids_data, self._vid_start_idx, self._n_windows = self._read_data(
-            data_path, metadata, stride, window_size, label_idx_mapping=label_idx_mapping)
+            data_path, metadata, stride, window_size, label_idx_mapping=label_idx_mapping, start_idx=start_idx)
         self._vid_names = [vid_data.name for vid_data in self._vids_data]
 
     def __len__(self):
@@ -119,7 +119,7 @@ class MovementPoseDataset(Dataset):
         return frame_idx, labels, coms, bboxes
 
     def _read_data(self, data_path: str, metadata: DataFrame, stride: int, window_size: int,
-                   label_idx_mapping: Optional[Dict[int, int]]) -> Tuple[List[VideoData], List[int], int]:
+                   label_idx_mapping: Optional[Dict[int, int]], start_idx: int) -> Tuple[List[VideoData], List[int], int]:
         data_path = Path(data_path)
         vid_start_idx = []
         vids_data = []
@@ -136,16 +136,16 @@ class MovementPoseDataset(Dataset):
             if label_idx_mapping is not None:
                 vid_data["labels"] = [label_idx_mapping[label] for label in vid_data["labels"]]
             vids_data.append(VideoData(features=torch.tensor(
-                self._feature_extractor.extract(np.array(vid_data["skeletons"], dtype=np.float32),
+                self._feature_extractor.extract(np.array(vid_data["skeletons"][start_idx:], dtype=np.float32),
                                                 frame_width=vid_data.get("frame_width"),
                                                 frame_height=vid_data.get("frame_height")), dtype=torch.float),
-                labels=torch.tensor(vid_data["labels"], dtype=torch.long),
+                labels=torch.tensor(vid_data["labels"][start_idx:], dtype=torch.long),
                 movement=vid_metadata["movement"],
                 name=vid_name,
                 source=vid_metadata["source"],
-                start_frames=list(range(0, len(vid_data["skeletons"]) - window_size + 1, stride)),
-                bboxes=torch.tensor(vid_data["bboxes"], dtype=torch.float) if vid_data.get("bboxes") is not None else None,
-                coms=torch.tensor(vid_data["coms"], dtype=torch.float) if vid_data.get("coms") is not None else None,
+                start_frames=list(range(start_idx, len(vid_data["skeletons"]) - window_size + 1, stride)),
+                bboxes=torch.tensor(vid_data["bboxes"][start_idx:], dtype=torch.float) if vid_data.get("bboxes") is not None else None,
+                coms=torch.tensor(vid_data["coms"][start_idx:], dtype=torch.float) if vid_data.get("coms") is not None else None,
                 fps=vid_data["fps"]) if vid_data.get("fps") is not None else None)
             vid_start_idx.append(n_windows)
             n_windows += len(vids_data[-1].start_frames)
