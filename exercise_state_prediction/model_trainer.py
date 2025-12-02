@@ -125,7 +125,7 @@ class ModelTrainer:
             labels = data.labels.to(self._device)
             movement_ids = data.movement_id.to(self._device)
 
-            if self._model.agg_per_movement:
+            if self._model.agg_per_movement or self._model.use_movement_embedding:
                 outputs = self._model(windows, movements=movement_ids)
             else:
                 outputs = self._model(windows)
@@ -167,7 +167,7 @@ class ModelTrainer:
             with torch.no_grad():
                 # Measure forward pass time
                 self._inference_timer.start()
-                if self._model.agg_per_movement:
+                if self._model.agg_per_movement or self._model.use_movement_embedding:
                     outputs = self._model(windows, movements=movement_ids)
                 else:
                     outputs = self._model(windows)

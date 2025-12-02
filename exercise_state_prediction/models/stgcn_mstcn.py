@@ -12,13 +12,14 @@ class StgcnMstcn(nn.Module):
     def __init__(self, stgcn_cfg: Dict[str, Any], mstcn_cfg: Dict[str, Any], calc_loss_for_all_stages: bool,
                  agg_with_conv: bool,
                  middle_layers_sizes: Optional[List[int]] = None, movements: Optional[List[int]] = None,
-                 agg_per_movement: bool = False, agg_after_mid: bool = False):
+                 agg_per_movement: bool = False, agg_after_mid: bool = False, use_movement_embedding: bool = False):
         super(StgcnMstcn, self).__init__()
         self._stgcn = StgcnBackbone(**stgcn_cfg)
         self._mstcn = MSTCN(**mstcn_cfg)
         self._calc_loss_for_all_stages = calc_loss_for_all_stages
         self.agg_per_movement = agg_per_movement
         self._agg_after_mid = agg_after_mid
+        self.use_movement_embedding = use_movement_embedding
         if agg_with_conv:
             if agg_per_movement:
                 # self._agg_conv = {}
@@ -43,6 +44,10 @@ class StgcnMstcn(nn.Module):
         else:
             self._middle_layers = None
             self._mid_layers_out_size = None
+        if use_movement_embedding:
+            self._movement_embedding = nn.Embedding(num_embeddings=len(movements), embedding_dim=self._mid_layers_out_size)
+        else:
+            self._movement_embedding = None
 
     @staticmethod
     def _create_middle_layers(middle_layers_sizes: List[int]) -> nn.Sequential:
@@ -64,6 +69,9 @@ class StgcnMstcn(nn.Module):
             x = x.mean(dim=3)
         if self._middle_layers is not None and not self._agg_after_mid:
             x = self._apply_mid_layers(movements, x)
+        if self._movement_embedding is not None:
+            movement_embeddings = self._movement_embedding(movements)
+            x += movement_embeddings.unsqueeze(2)
         mask = torch.ones_like(x)
         x = self._mstcn(x, mask=mask)
         outs_per_stage = x.permute((1, 0, 3, 2)).contiguous()

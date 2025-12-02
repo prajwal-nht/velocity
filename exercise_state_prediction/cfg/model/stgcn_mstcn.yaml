@@ -5,6 +5,7 @@ agg_with_conv: true
 middle_layers_sizes: null
 agg_after_mid: false
 agg_per_movement: false
+use_movement_embedding: false
 stgcn_cfg:
   in_channels: 3
   edge_importance_weighting: True
