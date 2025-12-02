@@ -40,7 +40,11 @@ class VideoPosePipeline:
     """
 
     def __init__(self, logger=None, debug=True, debug_path: Optional[Path] = None, resize_width=None,
-                 resize_height=None):
+                 resize_height=None, cut_from_left=0, cut_from_right=0, cut_from_top=0, cut_from_bottom=0):
+        self._cut_from_left = cut_from_left
+        self._cut_from_right = cut_from_right
+        self._cut_from_top = cut_from_top
+        self._cut_from_bottom = cut_from_bottom
         self._resize_width = resize_width
         self._resize_height = resize_height
         self._debug_path = debug_path
@@ -80,12 +84,16 @@ class VideoPosePipeline:
             if self._debug_path is not None:
                 self._debug_path.mkdir(exist_ok=True, parents=True)
                 fourcc = cv2.VideoWriter_fourcc(*'mp4v')
-                width = self._resize_width if self._resize_width else int(self.vh.cap.get(cv2.CAP_PROP_FRAME_WIDTH))
-                height = self._resize_height if self._resize_height else int(self.vh.cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
-                if self.vh.rotation in [90, 270]:
-                    width, height = height, width
+                if self._resize_width and self._resize_height:
+                    out_size = (self._resize_width, self._resize_height)
+                else:
+                    out_size = (int(self.vh.cap.get(cv2.CAP_PROP_FRAME_WIDTH)), int(self.vh.cap.get(cv2.CAP_PROP_FRAME_HEIGHT)))
+                    if self.vh.rotation in [90, 270]:
+                        out_size = (out_size[1], out_size[0])
+                    out_size = (out_size[0] - self._cut_from_left - self._cut_from_right, out_size[1] - self._cut_from_top - self._cut_from_bottom)
+
                 fps = self.vh.required_fps
-                out_writer = cv2.VideoWriter((self._debug_path / Path(video_path).name).as_posix(), fourcc, fps, (width, height))
+                out_writer = cv2.VideoWriter((self._debug_path / Path(video_path).name).as_posix(), fourcc, fps, out_size)
             else:
                 out_writer = None
 
@@ -96,9 +104,23 @@ class VideoPosePipeline:
                     break
 
                 # resize frame if needed
-                if self._resize_width or self._resize_height:
+                if self._resize_width and self._resize_height:
                     logger.debug(f"Resizing frame to {self._resize_width}x{self._resize_height}")
                     frame = cv2.resize(frame, (self._resize_width, self._resize_height))
+                else:
+                    if self._cut_from_top:
+                        logger.debug(f"Cutting frame from top by {self._cut_from_top}")
+                        frame = frame[self._cut_from_top:]
+                    if self._cut_from_bottom:
+                        logger.debug(f"Cutting frame from bottom by {self._cut_from_bottom}")
+                        frame = frame[:-self._cut_from_bottom]
+                    if self._cut_from_left:
+                        logger.debug(f"Cutting frame from left by {self._cut_from_left}")
+                        frame = frame[:, self._cut_from_left:]
+                    if self._cut_from_right:
+                        logger.debug(f"Cutting frame from right by {self._cut_from_right}")
+                        frame = frame[:, :-self._cut_from_right]
+
 
                 # 1) Detector => list of detection dicts (size=1 if batch=1)
                 det_results = self.detector(frame)
@@ -152,14 +174,19 @@ class VideoPosePipeline:
 
 
 def process_video(video_path, csv_path, pipeline, metadata_only: bool = False, debug_path: Optional[Path] = None,
-                  resize_to: Optional[Tuple[int, int]] = None):
+                  resize_to: Optional[Tuple[int, int]] = None, cut_from_left: int = 0, cut_from_right: int = 0,
+                  cut_from_top: int = 0, cut_from_bottom: int = 0):
     """
     Uses pipeline to get skeleton for each frame, plus label. Then
     retrieves metadata like frame_width, fps, etc.
     """
     if pipeline is None:
         pipeline = VideoPosePipeline(logger=logger, debug=True, debug_path=debug_path, resize_width=resize_to[0] if resize_to else None,
-                                     resize_height=resize_to[1] if resize_to else None)
+                                     resize_height=resize_to[1] if resize_to else None,
+                                     cut_from_left=cut_from_left,
+                                     cut_from_right=cut_from_right,
+                                     cut_from_top=cut_from_top,
+                                     cut_from_bottom=cut_from_bottom)
     pipeline.logger.info(f"[process_video] Processing video={video_path}")
     video_dict = {}
     with Profiler("ProcessVideo"):
@@ -179,7 +206,8 @@ def process_video(video_path, csv_path, pipeline, metadata_only: bool = False, d
 
 def load_data(data_dir, pipeline, max_files: Optional[int] = None, run_pipeline: bool = True,
               metadata_only: bool = False, files_to_load: Optional[List[str]] = None, override_existing: bool = False,
-              dest_path: Optional[Path] = None, debug_path: Optional[Path] = None, resize_to: Optional[Tuple[int, int]] = None,):
+              dest_path: Optional[Path] = None, debug_path: Optional[Path] = None, resize_to: Optional[Tuple[int, int]] = None,
+              cut_from_left: int = 0, cut_from_right: int = 0, cut_from_top: int = 0, cut_from_bottom: int = 0):
     """
     Creates or loads data_cache.json,
     calls process_video(...) with the given pipeline for each new video.
@@ -216,7 +244,9 @@ def load_data(data_dir, pipeline, max_files: Optional[int] = None, run_pipeline:
                     continue
                 logger.info(f"Processing {file_path}")
                 data_dict_for_vid = process_video(file_path.as_posix(), csv_path, pipeline, metadata_only=metadata_only,
-                                                  debug_path=debug_path, resize_to=resize_to)
+                                                  debug_path=debug_path, resize_to=resize_to, cut_from_left=cut_from_left,
+                                                  cut_from_right=cut_from_right, cut_from_top=cut_from_top,
+                                                  cut_from_bottom=cut_from_bottom)
                 with open(pickle_file_path, 'wb') as f:
                     pickle.dump(data_dict_for_vid, f)
                 data_dict[file_path.relative_to(data_dir).as_posix()] = data_dict_for_vid

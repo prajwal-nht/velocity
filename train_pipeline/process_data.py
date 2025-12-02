@@ -39,6 +39,14 @@ def _parse_args():
                         help="Base path in S3 where files are stored")
     parser.add_argument("--resize_to", type=int, nargs=2, default=None,
                         help="Resize videos to given width and height")
+    parser.add_argument("--cut_from_left", type=int, default=0,
+                        help="Cut frames from left by given number of pixels")
+    parser.add_argument("--cut_from_right", type=int, default=0,
+                        help="Cut frames from right by given number of pixels")
+    parser.add_argument("--cut_from_top", type=int, default=0,
+                        help="Cut frames from top by given number of pixels")
+    parser.add_argument("--cut_from_bottom", type=int, default=0,
+                        help="Cut frames from bottom by given number of pixels")
 
 
 
@@ -114,7 +122,11 @@ def main():
         override_existing=args.override, 
         dest_path=args.dest_path, 
         debug_path=debug_path,
-        resize_to=args.resize_to
+        resize_to=args.resize_to,
+        cut_from_left=args.cut_from_left,
+        cut_from_right=args.cut_from_right,
+        cut_from_top=args.cut_from_top,
+        cut_from_bottom=args.cut_from_bottom
     )
     
     logger.info(f"Loaded {len(full_cache)} videos.")
