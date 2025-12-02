@@ -190,10 +190,12 @@ class ModelTrainer:
 
         idxs_per_movement = {}
         idxs_per_source = {}
+        idxs_per_type = {}
         for i_vid, vid_name in enumerate(vid_names):
-            movement, source, fps = self._data_loader_val.dataset.get_vid_metadata(vid_name)
+            vid_type, movement, source, fps = self._data_loader_val.dataset.get_vid_metadata(vid_name)
             idxs_per_movement.setdefault(movement, []).append(i_vid)
             idxs_per_source.setdefault(source, []).append(i_vid)
+            idxs_per_type.setdefault(vid_type, []).append(i_vid)
 
         for movement, movement_idxs in idxs_per_movement.items():
             _ = self._calc_and_report_val_metrics(epoch=epoch, labels_agg=labels_agg, suffix=f"_{movement}",
@@ -201,6 +203,9 @@ class ModelTrainer:
         for source, source_idxs in idxs_per_source.items():
             _ = self._calc_and_report_val_metrics(epoch=epoch, labels_agg=labels_agg, suffix=f"_{source}",
                                                   idxs=source_idxs, outputs_agg=outputs_agg)
+        for vid_type, vid_type_idxs in idxs_per_type.items():
+            _ = self._calc_and_report_val_metrics(epoch=epoch, labels_agg=labels_agg, suffix=f"_{vid_type}",
+                                                  idxs=vid_type_idxs, outputs_agg=outputs_agg)
         fscores_dict, epoch_loss, epoch_accuracy = self._calc_and_report_val_metrics(epoch=epoch, labels_agg=labels_agg,
                                                                                      suffix="",
                                                                                      idxs=list(range(len(labels_agg))),

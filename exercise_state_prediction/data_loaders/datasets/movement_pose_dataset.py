@@ -17,6 +17,7 @@ from utils.logging_utils import get_logger
 
 @dataclass
 class VideoData:
+    type: str
     features: torch.Tensor
     labels: torch.Tensor
     movement: str
@@ -94,9 +95,9 @@ class MovementPoseDataset(Dataset):
         return MovementFrameData(features=features, labels=labels, name=vid_data.name, frame_idx=frame_idx,
                                  bboxes=bboxes, coms=coms, fps=vid_data.fps, movement_id=self._movement_mapping[vid_data.movement])
 
-    def get_vid_metadata(self, vid_name: str) -> Tuple[str, str, int]:
+    def get_vid_metadata(self, vid_name: str) -> Tuple[str, str, str, int]:
         vid_idx = self._vid_names.index(vid_name)
-        return self._vids_data[vid_idx].movement, self._vids_data[vid_idx].source, self._vids_data[vid_idx].fps
+        return self._vids_data[vid_idx].type, self._vids_data[vid_idx].movement, self._vids_data[vid_idx].source, self._vids_data[vid_idx].fps
 
     def get_vids_metadata(self) -> pd.DataFrame:
         return pd.DataFrame({"vid_name": self._vid_names,
@@ -147,7 +148,7 @@ class MovementPoseDataset(Dataset):
                 vid_data = pickle.load(f)
             if label_idx_mapping is not None:
                 vid_data["labels"] = [label_idx_mapping[label] for label in vid_data["labels"]]
-            vids_data.append(VideoData(features=torch.tensor(
+            vids_data.append(VideoData(type=vid_metadata.get("type", "system"), features=torch.tensor(
                 self._feature_extractor.extract(np.array(vid_data["skeletons"][start_idx:], dtype=np.float32),
                                                 frame_width=vid_data.get("frame_width"),
                                                 frame_height=vid_data.get("frame_height")), dtype=torch.float),
