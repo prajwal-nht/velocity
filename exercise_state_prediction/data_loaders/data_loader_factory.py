@@ -15,6 +15,7 @@ class DataLoaderFactory:
     @classmethod
     def create_train_data_loaders(cls, cfg: Dict[str, Any], output_path: Path, label_idx_mapping: Optional[Dict[int, int]] = None):
         metadata = pd.read_csv(Path(cfg["data_path"]) / "metadata.csv", index_col="vid_name")
+        metadata["type"] = metadata["type"].fillna("system")
 
         train_data_loader, train_source_support,train_movement_support, train_videos = cls._create_data_loader(cfg=cfg, metadata=metadata, phase="train", label_idx_mapping=label_idx_mapping)
         val_data_loader, val_source_support, val_movement_support, val_videos = cls._create_data_loader(cfg=cfg, metadata=metadata, phase="val", label_idx_mapping=label_idx_mapping)
@@ -48,9 +49,10 @@ class DataLoaderFactory:
             Tuple[DataLoader, pd.Series, pd.Series, List[str]]:
         sources_per_phase = cfg["sources_per_phase"]
         movements_per_phase = cfg["movements_per_phase"]
+        types_per_phase = cfg["types_per_phase"]
         metadata_for_phase = metadata.loc[
             (metadata["split"] == phase) & (metadata["source"].isin(sources_per_phase[phase])) & (
-                metadata["movement"].isin(movements_per_phase[phase]))]
+                metadata["movement"].isin(movements_per_phase[phase])) & (metadata["type"].isin(types_per_phase[phase]))]
 
         dataset = MovementPoseDataset(data_path=cfg["data_path"], metadata=metadata_for_phase,
                                       window_size=cfg["window_size"], stride=cfg["stride"],

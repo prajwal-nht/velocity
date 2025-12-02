@@ -21,3 +21,7 @@ start_idx_per_phase:
   train: 0
   val: 0
   test: 0
+types_per_phase:
+  train: [system]
+  val: [system]
+  test: [system]
