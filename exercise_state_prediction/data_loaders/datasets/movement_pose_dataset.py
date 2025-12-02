@@ -148,7 +148,8 @@ class MovementPoseDataset(Dataset):
                 vid_data = pickle.load(f)
             if label_idx_mapping is not None:
                 vid_data["labels"] = [label_idx_mapping[label] for label in vid_data["labels"]]
-            vids_data.append(VideoData(type=vid_metadata.get("type", "system"), features=torch.tensor(
+            vid_type = vid_metadata.get("type", "system") if not pd.isna(vid_metadata.get("type")) else "system"
+            vids_data.append(VideoData(type=vid_type, features=torch.tensor(
                 self._feature_extractor.extract(np.array(vid_data["skeletons"][start_idx:], dtype=np.float32),
                                                 frame_width=vid_data.get("frame_width"),
                                                 frame_height=vid_data.get("frame_height")), dtype=torch.float),
