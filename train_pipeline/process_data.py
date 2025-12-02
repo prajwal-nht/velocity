@@ -37,6 +37,8 @@ def _parse_args():
                         help="S3 bucket name for downloading files")
     parser.add_argument("--s3_base_path", type=str, default="",
                         help="Base path in S3 where files are stored")
+    parser.add_argument("--resize_to", type=int, nargs=2, default=None,
+                        help="Resize videos to given width and height")
 
 
 
@@ -111,7 +113,8 @@ def main():
         files_to_load=files_to_load,
         override_existing=args.override, 
         dest_path=args.dest_path, 
-        debug_path=debug_path
+        debug_path=debug_path,
+        resize_to=args.resize_to
     )
     
     logger.info(f"Loaded {len(full_cache)} videos.")

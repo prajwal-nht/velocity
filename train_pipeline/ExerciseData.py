@@ -4,7 +4,7 @@ import pickle
 import random
 from functools import partial
 from pathlib import Path
-from typing import Optional, List
+from typing import Optional, List, Tuple
 
 import cv2
 import numpy as np
@@ -39,7 +39,10 @@ class VideoPosePipeline:
       5) returns a skeleton and label for each frame.
     """
 
-    def __init__(self, logger=None, debug=True, debug_path: Optional[Path] = None):
+    def __init__(self, logger=None, debug=True, debug_path: Optional[Path] = None, resize_width=None,
+                 resize_height=None):
+        self._resize_width = resize_width
+        self._resize_height = resize_height
         self._debug_path = debug_path
         self.logger = logger or get_logger(__name__, log_dir="logs", level=logging.DEBUG if debug else logging.INFO)
         self.debug = debug
@@ -77,8 +80,8 @@ class VideoPosePipeline:
             if self._debug_path is not None:
                 self._debug_path.mkdir(exist_ok=True, parents=True)
                 fourcc = cv2.VideoWriter_fourcc(*'mp4v')
-                width = int(self.vh.cap.get(cv2.CAP_PROP_FRAME_WIDTH))
-                height = int(self.vh.cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+                width = self._resize_width if self._resize_width else int(self.vh.cap.get(cv2.CAP_PROP_FRAME_WIDTH))
+                height = self._resize_height if self._resize_height else int(self.vh.cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
                 if self.vh.rotation in [90, 270]:
                     width, height = height, width
                 fps = self.vh.required_fps
@@ -91,6 +94,11 @@ class VideoPosePipeline:
                 if frame is None:
                     self.logger.debug("No more frames or error reading frame.")
                     break
+
+                # resize frame if needed
+                if self._resize_width or self._resize_height:
+                    logger.debug(f"Resizing frame to {self._resize_width}x{self._resize_height}")
+                    frame = cv2.resize(frame, (self._resize_width, self._resize_height))
 
                 # 1) Detector => list of detection dicts (size=1 if batch=1)
                 det_results = self.detector(frame)
@@ -143,13 +151,15 @@ class VideoPosePipeline:
         return np.array(all_skeletons), np.array(all_labels), np.array(all_bboxes), np.array(all_coms)
 
 
-def process_video(video_path, csv_path, pipeline, metadata_only: bool = False, debug_path: Optional[Path] = None):
+def process_video(video_path, csv_path, pipeline, metadata_only: bool = False, debug_path: Optional[Path] = None,
+                  resize_to: Optional[Tuple[int, int]] = None):
     """
     Uses pipeline to get skeleton for each frame, plus label. Then
     retrieves metadata like frame_width, fps, etc.
     """
     if pipeline is None:
-        pipeline = VideoPosePipeline(logger=logger, debug=True, debug_path=debug_path)
+        pipeline = VideoPosePipeline(logger=logger, debug=True, debug_path=debug_path, resize_width=resize_to[0] if resize_to else None,
+                                     resize_height=resize_to[1] if resize_to else None)
     pipeline.logger.info(f"[process_video] Processing video={video_path}")
     video_dict = {}
     with Profiler("ProcessVideo"):
@@ -169,7 +179,7 @@ def process_video(video_path, csv_path, pipeline, metadata_only: bool = False, d
 
 def load_data(data_dir, pipeline, max_files: Optional[int] = None, run_pipeline: bool = True,
               metadata_only: bool = False, files_to_load: Optional[List[str]] = None, override_existing: bool = False,
-              dest_path: Optional[Path] = None, debug_path: Optional[Path] = None):
+              dest_path: Optional[Path] = None, debug_path: Optional[Path] = None, resize_to: Optional[Tuple[int, int]] = None,):
     """
     Creates or loads data_cache.json,
     calls process_video(...) with the given pipeline for each new video.
@@ -206,7 +216,7 @@ def load_data(data_dir, pipeline, max_files: Optional[int] = None, run_pipeline:
                     continue
                 logger.info(f"Processing {file_path}")
                 data_dict_for_vid = process_video(file_path.as_posix(), csv_path, pipeline, metadata_only=metadata_only,
-                                                  debug_path=debug_path)
+                                                  debug_path=debug_path, resize_to=resize_to)
                 with open(pickle_file_path, 'wb') as f:
                     pickle.dump(data_dict_for_vid, f)
                 data_dict[file_path.relative_to(data_dir).as_posix()] = data_dict_for_vid
