@@ -26,3 +26,5 @@ mstcn_cfg:
   num_f_maps: 64
   dim: 128
   num_classes: 5
+
+temporal_attention_cfg: null

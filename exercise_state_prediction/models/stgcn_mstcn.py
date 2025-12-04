@@ -6,13 +6,15 @@ from torch.nn import ModuleList
 
 from exercise_state_prediction.models.modules.mstcn import MSTCN
 from exercise_state_prediction.models.modules.stgcn_backbone import StgcnBackbone
+from exercise_state_prediction.models.modules.temporal_self_attention import TemporalSelfAttention
 
 
 class StgcnMstcn(nn.Module):
     def __init__(self, stgcn_cfg: Dict[str, Any], mstcn_cfg: Dict[str, Any], calc_loss_for_all_stages: bool,
                  agg_with_conv: bool,
                  middle_layers_sizes: Optional[List[int]] = None, movements: Optional[List[int]] = None,
-                 agg_per_movement: bool = False, agg_after_mid: bool = False, use_movement_embedding: bool = False):
+                 agg_per_movement: bool = False, agg_after_mid: bool = False, use_movement_embedding: bool = False,
+                 temporal_attention_cfg: Optional[Dict[str, Any]] = None):
         super(StgcnMstcn, self).__init__()
         self._stgcn = StgcnBackbone(**stgcn_cfg)
         self._mstcn = MSTCN(**mstcn_cfg)
@@ -49,6 +51,11 @@ class StgcnMstcn(nn.Module):
         else:
             self._movement_embedding = None
 
+        if temporal_attention_cfg is not None:
+            self._temporal_attention = TemporalSelfAttention(**temporal_attention_cfg)
+        else:
+            self._temporal_attention = None
+
     @staticmethod
     def _create_middle_layers(middle_layers_sizes: List[int]) -> nn.Sequential:
         middle_layers_for_movement = nn.Sequential()
@@ -59,6 +66,7 @@ class StgcnMstcn(nn.Module):
         return middle_layers_for_movement
 
     def forward(self, x, movements: Optional[torch.Tensor] = None):
+        frame_conf = x[:, :, :, 2].mean(dim=2)
         x = self._stgcn(x)
         if self._middle_layers is not None and self._agg_after_mid:
             x = self._apply_mid_layers(movements, x)
@@ -72,6 +80,8 @@ class StgcnMstcn(nn.Module):
         if self._movement_embedding is not None:
             movement_embeddings = self._movement_embedding(movements)
             x += movement_embeddings.unsqueeze(2)
+        if self._temporal_attention is not None:
+            x, attention_weights = self._temporal_attention(x, frame_conf=frame_conf)
         mask = torch.ones_like(x)
         x = self._mstcn(x, mask=mask)
         outs_per_stage = x.permute((1, 0, 3, 2)).contiguous()
