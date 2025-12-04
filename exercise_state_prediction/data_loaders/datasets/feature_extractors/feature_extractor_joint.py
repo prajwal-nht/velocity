@@ -95,8 +95,8 @@ class FeatureExtractorJoint:
 
             return scaled
         elif self._norm_mode == "local":
-            scales_window = deque(maxlen=self._scale_window)
-            confs_windows = deque(maxlen=self._scale_window)
+            scales_window = deque([0.0] * self._scale_window ,maxlen=self._scale_window)
+            confs_windows = deque([0.0] * self._scale_window, maxlen=self._scale_window)
             scaled = centered.copy()
             for i_frame, (frame_scale, frame_conf) in enumerate(zip(scales_per_frame, scale_confs_per_frame)):
                 if frame_conf >= self._scale_conf_threshold:
