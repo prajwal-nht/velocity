@@ -33,3 +33,5 @@ temporal_attention_cfg:
   dropout: 0.1
   dim_ff: 256
   max_len: 16
+  use_conf_gate: false
+  diag_bias: false
