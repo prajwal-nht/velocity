@@ -62,7 +62,8 @@ class MovementPoseDataset(Dataset):
     def __init__(self, data_path: str, metadata: pd.DataFrame, window_size: int, stride: int,
                  feature_extractor_cfg: Dict[str, Any],
                  label_strategy: Literal["first", "last", "middle", "all"],
-                 label_idx_mapping: Optional[Dict[int, int]] = None, start_idx: int = 0):
+                 label_idx_mapping: Optional[Dict[int, int]] = None, start_idx: int = 0,
+                 movement_mapping: Optional[Dict[str, int]] = None):
         self._logger = get_logger(__name__, log_dir="logs", level=logging.DEBUG)
         self._window_size = window_size
         self._stride = stride
@@ -72,7 +73,9 @@ class MovementPoseDataset(Dataset):
 
         self._vids_data, self._vid_start_idx, self._n_windows, unique_movements = self._read_data(
             data_path, metadata, stride, window_size, label_idx_mapping=label_idx_mapping, start_idx=start_idx)
-        self._movement_mapping = {movement: i for i, movement in enumerate(sorted(list(unique_movements)))}
+        self.movement_mapping = movement_mapping if movement_mapping is not None else {movement: i for i, movement in
+                                                                                       enumerate(sorted(
+                                                                                            list(unique_movements)))}
         self._vid_names = [vid_data.name for vid_data in self._vids_data]
 
     def __len__(self):
@@ -93,11 +96,13 @@ class MovementPoseDataset(Dataset):
         frame_idx, labels, coms, bboxes = self._get_vars_by_labeling_strategy(labels, seq_start_frame, coms=coms,
                                                                               bboxes=bboxes)
         return MovementFrameData(features=features, labels=labels, name=vid_data.name, frame_idx=frame_idx,
-                                 bboxes=bboxes, coms=coms, fps=vid_data.fps, movement_id=self._movement_mapping[vid_data.movement])
+                                 bboxes=bboxes, coms=coms, fps=vid_data.fps,
+                                 movement_id=self.movement_mapping[vid_data.movement])
 
     def get_vid_metadata(self, vid_name: str) -> Tuple[str, str, str, int]:
         vid_idx = self._vid_names.index(vid_name)
-        return self._vids_data[vid_idx].type, self._vids_data[vid_idx].movement, self._vids_data[vid_idx].source, self._vids_data[vid_idx].fps
+        return self._vids_data[vid_idx].type, self._vids_data[vid_idx].movement, self._vids_data[vid_idx].source, \
+            self._vids_data[vid_idx].fps
 
     def get_vids_metadata(self) -> pd.DataFrame:
         return pd.DataFrame({"vid_name": self._vid_names,
@@ -153,16 +158,19 @@ class MovementPoseDataset(Dataset):
                 self._feature_extractor.extract(np.array(vid_data["skeletons"][start_idx:], dtype=np.float32),
                                                 frame_width=vid_data.get("frame_width"),
                                                 frame_height=vid_data.get("frame_height")), dtype=torch.float),
-                labels=torch.tensor(vid_data["labels"][start_idx:], dtype=torch.long),
-                movement=vid_metadata["movement"],
-                name=vid_name,
-                source=vid_metadata["source"],
-                start_frames=list(range(start_idx, len(vid_data["skeletons"]) - window_size + 1, stride)),
-                bboxes=torch.tensor(vid_data["bboxes"][start_idx:], dtype=torch.float) if vid_data.get(
-                    "bboxes") is not None else None,
-                coms=torch.tensor(vid_data["coms"][start_idx:], dtype=torch.float) if vid_data.get(
-                    "coms") is not None else None,
-                fps=vid_data["fps"]) if vid_data.get("fps") is not None else None)
+                                       labels=torch.tensor(vid_data["labels"][start_idx:], dtype=torch.long),
+                                       movement=vid_metadata["movement"],
+                                       name=vid_name,
+                                       source=vid_metadata["source"],
+                                       start_frames=list(
+                                           range(start_idx, len(vid_data["skeletons"]) - window_size + 1, stride)),
+                                       bboxes=torch.tensor(vid_data["bboxes"][start_idx:],
+                                                           dtype=torch.float) if vid_data.get(
+                                           "bboxes") is not None else None,
+                                       coms=torch.tensor(vid_data["coms"][start_idx:],
+                                                         dtype=torch.float) if vid_data.get(
+                                           "coms") is not None else None,
+                                       fps=vid_data["fps"]) if vid_data.get("fps") is not None else None)
             vid_start_idx.append(n_windows)
             n_windows += len(vids_data[-1].start_frames)
             unique_movements.add(vid_metadata["movement"])
@@ -170,4 +178,4 @@ class MovementPoseDataset(Dataset):
 
     @property
     def movement_ids(self) -> List[int]:
-        return sorted(list(self._movement_mapping.values()))
+        return sorted(list(self.movement_mapping.values()))

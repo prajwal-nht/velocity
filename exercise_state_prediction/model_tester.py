@@ -36,9 +36,9 @@ class ModelTester:
             self._device = torch.device("cpu")
         self._logger = get_logger("model_tester", log_dir="logs",
                                   level=logging.DEBUG if self._debug else logging.INFO)
-        self._data_loader = DataLoaderFactory.create_test_data_loader(cfg=cfg["data_loader"],
-                                                                      output_path=self._output_path)
-        self._model = ModelFactory.create_model(cfg["model"], device=self._device)
+        self._data_loader, movement_ids = DataLoaderFactory.create_test_data_loader(cfg=cfg["data_loader"],
+                                                                      output_path=self._output_path, movement_mapping_path=cfg.get("movement_mapping_path"))
+        self._model = ModelFactory.create_model(cfg["model"], device=self._device, movements=movement_ids)
         if not isinstance(self._model, ModelOnnx):
             self._model.eval()
         self._label_mapping = cfg["label_mapping"]
@@ -130,6 +130,8 @@ class ModelTester:
             preds = outputs.argmax(axis=1)
             all_targets.extend(targets.tolist())
             all_preds.extend(preds.tolist())
+            vid_type, vid_movement, vid_source, vid_fps = self._data_loader.dataset.get_vid_metadata(vid_name)
+            metadata = pd.Series({"source": vid_source, "movement": vid_movement, "type": vid_type, "fps": vid_fps})
 
             delay_end_sum_per_label, delay_start_sum_per_label, iou_sum_per_label, n_seqs_per_label, seqs_for_vid = self._iterate_over_sequences(
                 preds, targets)
@@ -148,13 +150,13 @@ class ModelTester:
                                            metrics_df, n_seqs_per_vid, precision_per_vid, recall_per_vid, vid_name)
 
             self._save_video_artifacts(frame_idxs, i_vid, metrics_df, outputs, preds, seqs_for_vid, targets, vars_agg,
-                                       vid_name)
+                                       vid_name, vid_metadata=metadata)
         return (all_preds, all_targets, delay_end_per_vid, delay_end_total_per_label, delay_start_per_vid,
                 delay_start_total_per_label, fscore_per_vid, iou_per_vid, iou_total_per_label, n_seqs_per_vid,
                 n_seqs_total_per_label, precision_per_vid, preds, recall_per_vid, targets)
 
     def _save_video_artifacts(self, frame_idxs, i_vid: int, metrics_df, outputs, preds, seqs_for_vid: List[Any],
-                              targets, vars_agg: List[Any], vid_name):
+                              targets, vars_agg: List[Any], vid_name, vid_metadata: pd.Series):
         vid_output_path = self._output_path / f"{Path(vid_name).stem}"
         vid_output_path.mkdir(parents=True, exist_ok=True)
         metrics_df.to_csv(vid_output_path / "metrics.csv", float_format="%.2f")
@@ -173,12 +175,14 @@ class ModelTester:
         bbox_df = pd.DataFrame(vars_agg["bboxes"][i_vid], index=frame_idxs,
                                columns=["bbox_x0", "bbox_y0", "bbox_x1", "bbox_y1"])
         postprocessor_input_df = pd.concat([com_df, bbox_df, preds_idx_series], axis=1)
-        postprocessor_input_df["fps"] = self._data_loader.dataset.get_vid_metadata(vid_name)[2]
+        postprocessor_input_df["fps"] = vid_metadata["fps"]
         postprocessor_input_df.to_csv(vid_output_path / "postprocessor_input.csv")
         seqs_df = pd.DataFrame(seqs_for_vid)
         seqs_df["target_label"] = seqs_df["target_label"].map(self._label_mapping)
         seqs_df.to_csv(vid_output_path / "seqs.csv", float_format="%.2f")
         self._create_and_plot_confusion_matrix(targets, preds, vid_output_path)
+
+        vid_metadata.to_csv(vid_output_path / "metadata.csv")
 
     def _iterate_over_sequences(self, preds, targets) -> Tuple[
         Dict[Any, Any], Dict[Any, Any], Dict[Any, Any], Dict[Any, Any], List[Any]]:
@@ -350,9 +354,14 @@ class ModelTester:
             data: MovementFrameData
             windows = data.features.to(self._device)
             labels = data.labels.to(self._device)
+            movement_ids = data.movement_id.to(self._device)
             with torch.no_grad():
                 self._inference_timer.start()
-                outputs = self._model(windows)
+
+                if getattr(self._model, "agg_per_movement", False) or getattr(self._model, "use_movement_embedding", False):
+                    outputs = self._model(windows, movements=movement_ids)
+                else:
+                    outputs = self._model(windows)
                 self._inference_timer.stop()
             if isinstance(outputs, tuple):
                 outputs = outputs[0]
