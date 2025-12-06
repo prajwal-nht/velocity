@@ -356,6 +356,10 @@ class ModelTester:
                 windows = data.features.to(self._device)
                 labels = data.labels.to(self._device)
                 movement_ids = data.movement_id.to(self._device)
+            else:
+                windows = data.features
+                labels = data.labels
+                movement_ids = data.movement_id
             with torch.no_grad():
                 self._inference_timer.start()
 
