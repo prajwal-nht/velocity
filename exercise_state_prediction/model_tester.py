@@ -352,9 +352,10 @@ class ModelTester:
                          desc="Testing Model"):
             # windows_old, labels_old = next(it)
             data: MovementFrameData
-            windows = data.features.to(self._device)
-            labels = data.labels.to(self._device)
-            movement_ids = data.movement_id.to(self._device)
+            if not isinstance(self._model, ModelOnnx):
+                windows = data.features.to(self._device)
+                labels = data.labels.to(self._device)
+                movement_ids = data.movement_id.to(self._device)
             with torch.no_grad():
                 self._inference_timer.start()
 
