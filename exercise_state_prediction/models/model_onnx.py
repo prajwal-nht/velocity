@@ -21,4 +21,4 @@ class ModelOnnx:
         if isinstance(res, list):
             return torch.tensor(res[0])
         else:
-            return  torch.tensor(np.squeeze(self._session.run(None, inpt_dict), axis=1))
+            return  torch.tensor(res)
