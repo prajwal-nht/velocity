@@ -5,6 +5,8 @@ min_bbox_change: 5   # percent, use 0-100
 min_duration_up: 3
 min_duration_down: 3
 state_threshold: 3
+fix_labels: true
+ignore_unlabeled: false
 
 # Optional: label definitions, if you'd prefer them here
 label_descriptions:

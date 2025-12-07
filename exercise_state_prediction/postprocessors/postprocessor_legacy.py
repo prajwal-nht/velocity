@@ -28,6 +28,8 @@ class PostprocessorLegacy:
         self.min_bbox_change = raw_min_bbox / 100 if raw_min_bbox > 1 else raw_min_bbox
         self.min_duration_up = g("min_duration_up", 1)
         self.min_duration_down = g("min_duration_down", 1)
+        self._is_fix_labels = g("fix_labels", True)
+        self._ignore_unlabeled = g("ignore_unlabeled", False)
 
         self.label_descriptions: Dict[int, str] = {
                                                       int(k): v for k, v in
@@ -72,7 +74,6 @@ class PostprocessorLegacy:
 
             if len(self.tag_memory_history) < self.state_threshold:
                 return self.reps
-
             cur = max(set(self.tag_memory_history[-self.state_threshold:]),
                       key=self.tag_memory_history[-self.state_threshold:].count)
 
@@ -153,7 +154,10 @@ class PostprocessorLegacy:
         self.debug_memory: List[List[float]] = []
 
     def _handle_finished_cycle(self) -> None:
-        fixed = self._fix_labels()
+        if self._is_fix_labels:
+            fixed = self._fix_labels()
+        else:
+            fixed = np.asarray(self.tag_memory_history, int)
         reps = self._find_valid_reps(fixed)
         if not reps:
             self._trim_buffers(len(fixed) // 2)
@@ -198,6 +202,8 @@ class PostprocessorLegacy:
         seq = self.pose_sequence
         rest = {self.revert_label_descriptions["Rest up"],
                 self.revert_label_descriptions["Rest down"]}
+        if self._ignore_unlabeled:
+            rest.add(self.revert_label_descriptions["Unlabeled"])
 
         reps: List[Dict[str, any]] = []
         idx = 0  # next element of seq we expect
