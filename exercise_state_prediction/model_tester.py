@@ -18,6 +18,7 @@ from exercise_state_prediction.data_loaders.data_loader_factory import DataLoade
 from exercise_state_prediction.data_loaders.datasets.movement_pose_dataset import MovementFrameData
 from exercise_state_prediction.models.model_factory import ModelFactory
 from exercise_state_prediction.models.model_onnx import ModelOnnx
+from exercise_state_prediction.models.model_trt import ModelTRT
 from exercise_state_prediction.outputs_aggregators.output_aggregator_factory import OutputAggregatorFactory
 from exercise_state_prediction.utils.hydra_utils import apply_overrides
 from exercise_state_prediction.utils.timer import create_timer
@@ -39,7 +40,7 @@ class ModelTester:
         self._data_loader, movement_ids = DataLoaderFactory.create_test_data_loader(cfg=cfg["data_loader"],
                                                                       output_path=self._output_path, movement_mapping_path=cfg.get("movement_mapping_path"))
         self._model = ModelFactory.create_model(cfg["model"], device=self._device, movements=movement_ids)
-        if not isinstance(self._model, ModelOnnx):
+        if not isinstance(self._model, ModelOnnx) and not isinstance(self._model, ModelTRT):
             self._model.eval()
         self._label_mapping = cfg["label_mapping"]
         self._output_aggregator = OutputAggregatorFactory.create(cfg["output_aggregator"])
@@ -352,7 +353,7 @@ class ModelTester:
                          desc="Testing Model"):
             # windows_old, labels_old = next(it)
             data: MovementFrameData
-            if not isinstance(self._model, ModelOnnx):
+            if not isinstance(self._model, ModelOnnx) and not isinstance(self._model, ModelTRT):
                 windows = data.features.to(self._device)
                 labels = data.labels.to(self._device)
                 movement_ids = data.movement_id.to(self._device)
