@@ -6,3 +6,4 @@ test_results_path: ???
 output_path: ???
 movement: squat
 rep_sequence: ["Going Down", "Going Up"]
+videos: null
