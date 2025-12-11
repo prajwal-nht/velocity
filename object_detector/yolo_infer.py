@@ -43,6 +43,8 @@ class YoloInfer:
 
         # ONNX / TensorRT model paths
         if self.use_tensorrt:
+            import tensorrt as trt
+            import pycuda.driver as cuda
             self.model_path = self.cfg.get("tensorrt_model_path", "checkpoints/yolov8s-pose.trt")
             self.logger.info(f"Using TensorRT engine: {self.model_path}")
             self.trt_logger = trt.Logger(trt.Logger.WARNING)

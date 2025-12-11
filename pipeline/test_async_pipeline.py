@@ -13,6 +13,7 @@ def test_async_pipeline():
     finally:
         loop.close()
 
+    pipeline.calc_and_log_latency_metrics()
     Profiler.print()
 
 if __name__ == "__main__":

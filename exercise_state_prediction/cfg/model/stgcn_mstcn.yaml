@@ -1,0 +1,30 @@
+type: stgcn_mstcn
+state_dict_path: null
+calc_loss_for_all_stages: true
+agg_with_conv: true
+middle_layers_sizes: null
+agg_after_mid: false
+agg_per_movement: false
+use_movement_embedding: false
+stgcn_cfg:
+  in_channels: 3
+  edge_importance_weighting: True
+  temporal_kernel_size: 9
+  dropout: 0.0
+  graph_cfg:
+    layout: 'openpose'
+    strategy: 'spatial'
+  layers_sizes:
+    - 64
+    - 64
+    - 128
+    - 128
+
+mstcn_cfg:
+  num_stages: 2
+  num_layers: 5
+  num_f_maps: 64
+  dim: 128
+  num_classes: 5
+
+temporal_attention_cfg: null

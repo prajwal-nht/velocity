@@ -1,0 +1,98 @@
+type: engineered
+beta: 0.1
+pose_size: 51
+norm_type: ema
+features_cfg:
+  - type: angle
+    points: [ 5, 7, 9 ]
+    dimension: 2
+  - type: angle
+    points: [ 6, 8, 10 ]
+    dimension: 2
+  - type: angle
+    points: [ 7, 5, 11 ]
+    dimension: 2
+  - type: angle
+    points: [ 7, 5, 6 ]
+    dimension: 2
+  - type: angle
+    points: [ 8, 6, 10 ]
+    dimension: 2
+  - type: angle
+    points: [ 8, 6, 5 ]
+    dimension: 2
+  - type: angle
+    points: [ 11, 13, 15 ]
+    dimension: 2
+  - type: angle
+    points: [ 12, 14, 16 ]
+    dimension: 2
+  - type: angle
+    points: [ 12, 11, 13 ]
+    dimension: 2
+  - type: angle
+    points: [ 5, 11, 13 ]
+    dimension: 2
+  - type: angle
+    points: [ 11, 12, 14 ]
+    dimension: 2
+  - type: angle
+    points: [ 6, 12, 14 ]
+    dimension: 2
+  - type: distance
+    points: [ 9, 10 ]
+    dimension: 2
+  - type: distance
+    points: [ 13, 14 ]
+    dimension: 2
+  - type: distance
+    points: [ 15, 16 ]
+    dimension: 2
+  - type: distance
+    points: [ 5, 6 ]
+    dimension: 2
+  - type: distance
+    points: [ 11, 12 ]
+    dimension: 2
+  - type: distance
+    points: [ 5, 11 ]
+    dimension: 2
+  - type: distance
+    points: [ 6, 12 ]
+    dimension: 2
+  - type: point_to_line_distance
+    points: [ 5, 6, 12 ]
+    dimension: 2
+  - type: point_to_line_distance
+    points: [ 5, 6, 11 ]
+    dimension: 2
+  - type: point_to_line_distance
+    points: [ 6, 12, 8 ]
+    dimension: 2
+  - type: point_to_line_distance
+    points: [ 5, 11, 7 ]
+    dimension: 2
+  - type: line_distance
+    points: [ 5, 9, 6, 10 ]
+    dimension: 2
+  - type: line_distance
+    points: [ 5, 7, 6, 8 ]
+    dimension: 2
+  - type: line_distance
+    points: [ 12, 14, 11, 13 ]
+    dimension: 2
+  - type: line_distance
+    points: [ 12, 16, 11, 15 ]
+    dimension: 2
+  - type: angle
+    points: [ 11, 5, 6 ]
+    dimension: 2
+  - type: angle
+    points: [ 12, 5, 6 ]
+    dimension: 2
+  - type: point_to_line_distance
+    points: [ 11, 5, 6 ]
+    dimension: 2
+  - type: point_to_line_distance
+    points: [ 12, 5, 6 ]
+    dimension: 2

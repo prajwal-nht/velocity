@@ -1,0 +1,4 @@
+type: cosine
+T_0: 2
+T_mult: 2
+eta_min: 0.0

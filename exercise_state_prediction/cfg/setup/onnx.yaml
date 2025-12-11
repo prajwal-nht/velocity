@@ -1,0 +1,12 @@
+# @package _global_
+defaults:
+  - override /model: onnx
+  - override /data_loaders/feature_extractor@data_loader.feature_extractors.test: engineered
+  - override /output_aggregator: identity
+
+data_loader:
+  label_strategy: middle
+  batch_size: 1
+
+
+

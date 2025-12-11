@@ -1,0 +1,7 @@
+type: gru_all_sequence
+input_size: 82
+hidden_size: 100
+num_classes: 5
+num_layers: 2
+dropout_rate: 0.5
+state_dict_path: null

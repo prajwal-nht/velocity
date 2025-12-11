@@ -1,3 +1,6 @@
+import pickle
+from pathlib import Path
+
 import cv2
 import time
 import os
@@ -5,6 +8,9 @@ import numpy as np
 import matplotlib.pyplot as plt
 from typing import Dict, Any
 import datetime
+
+from tqdm import tqdm
+
 from video_handler.video_handler import VideoHandler
 from object_detector.yolo_infer import YoloInfer
 from reid.reid_extractor import ReID
@@ -13,6 +19,11 @@ from tracker.test_tracker import draw_tracker_debug
 from pose_analysis.pose_analysis_model import PoseAnalysisModel
 from utils.profiler import Profiler
 
+def display_label(frame: np.ndarray, label: int):
+    cv2.putText(frame,
+                f'\nLabel: {label}',
+                (30, 30), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 255, 0), 1)
+    return frame
 
 def display_debug_info(frame: np.ndarray, pam: PoseAnalysisModel):
     """
@@ -125,7 +136,7 @@ def draw_pose_debug_plots(pam: PoseAnalysisModel, vid_save_path: str):
     print("Saved plots next to video.")
 
 
-def test_pose_analysis_flow(model_type="squat", save_output=False, show=False, debug=False):
+def test_pose_analysis_flow(model_type="squat", exercise_name: str = "squat" , save_output=False, show=False, debug=False):
     """
     A minimal synchronous pipeline that:
       1) opens a video using VideoHandler
@@ -142,7 +153,7 @@ def test_pose_analysis_flow(model_type="squat", save_output=False, show=False, d
     detector = YoloInfer(config_path="object_detector/detector_config.yaml")
     reid = ReID(config_path="reid/reid_config.yaml", debug=debug)
     mtracker = Mtracker(config_path="tracker/tracker_config.yaml", debug=debug)
-    pam = PoseAnalysisModel(config_path="pose_analysis/pose_analysis_config.yaml",
+    pam = PoseAnalysisModel(exercise=exercise_name,
                             model_type=model_type,
                             user_height=180,
                             debug=debug)
@@ -165,6 +176,8 @@ def test_pose_analysis_flow(model_type="squat", save_output=False, show=False, d
     frame_count = 0
     dt = []
     total_reps = 0
+    pbar = tqdm(total=0, position=0)  # total=0 lets it run indefinitely
+    all_skeletons, all_labels, all_bboxes, all_coms = [], [], [], []
     while True:
         frame = vh.read_frame()
         if frame is None:
@@ -172,6 +185,8 @@ def test_pose_analysis_flow(model_type="squat", save_output=False, show=False, d
             break
 
         frame_count += 1
+        pbar.update(1)
+        pbar.total = frame_count
         t0 = time.time()
         timestamp = t0
         # 1) Detector
@@ -212,8 +227,11 @@ def test_pose_analysis_flow(model_type="squat", save_output=False, show=False, d
         updated_means = mtracker.last_updated_means
         # 4) Draw results
         frame_out = draw_tracker_debug(frame, det_dict, updated_means, mtracker, frame_shape=frame.shape[:2])
-        last_bbox = mtracker.last_bbox.tolist()
+        last_bbox = mtracker.last_bbox.tolist() if mtracker.last_bbox is not None else [0, 0, 0, 0]
         last_center = mtracker.track_history[-1] if len(mtracker.track_history) else (0, 0)
+        all_bboxes.append(last_bbox)
+        all_skeletons.append(landmarks)
+        all_coms.append(last_center)
 
         rep_count, cur_tag = pam.process_frame(landmarks, last_center[1], frame_count, timestamp, last_bbox)
         if debug and total_reps != rep_count:
@@ -241,6 +259,13 @@ def test_pose_analysis_flow(model_type="squat", save_output=False, show=False, d
         out_writer.release()
     cv2.destroyAllWindows()
 
+    all_bboxes = np.stack(all_bboxes)
+    all_skeletons = np.stack(all_skeletons)
+    all_coms = np.stack(all_coms)
+
+    with open(Path('output') / f"{Path(vh.video_path).stem}.pkl", "wb") as f:
+        pickle.dump({"bboxes": all_bboxes, "skeletons": all_skeletons, "coms": all_coms}, f)
+
     total_time = sum(dt)
     avg_fps = frame_count / total_time if total_time else 0
     print(f"Processed {frame_count} frames, total time {total_time:.2f}s, avg FPS = {avg_fps:.2f}")
@@ -255,5 +280,5 @@ def test_pose_analysis_flow(model_type="squat", save_output=False, show=False, d
 
 
 if __name__ == "__main__":
-    test_pose_analysis_flow(model_type="shoulder", save_output=True, show=True, debug=True)
+    test_pose_analysis_flow(model_type="squat", exercise_name="somo_squat", save_output=True, show=False, debug=True)
     Profiler.print()

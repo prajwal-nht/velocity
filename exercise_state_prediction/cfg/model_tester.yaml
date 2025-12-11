@@ -1,0 +1,18 @@
+defaults:
+  - label_mapping: default
+  - model: gru
+  - data_loaders@data_loader: data_loaders
+  - label_reduction: null
+  - output_aggregator: mean
+  - _self_
+
+device: cpu
+movement_mapping_path: null
+output_path: ???
+# Hydra configuration - output inside the experiment output path
+hydra:
+  job:
+    chdir: false
+  run:
+    dir: ${output_path}
+

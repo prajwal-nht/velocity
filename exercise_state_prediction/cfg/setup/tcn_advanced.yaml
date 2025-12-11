@@ -1,0 +1,22 @@
+# @package _global_
+defaults:
+  - override /model: stgcn_mstcn
+  - override /data_loaders/feature_extractor@data_loader.feature_extractors.test: joint
+  - override /output_aggregator: mean
+
+data_loader:
+  label_strategy: all
+  batch_size: 1
+  features_extractors:
+    test:
+      norm_mode: local
+      scale_conf_threshold: 0.9
+      local_average: true
+      scale_window: 10
+
+model:
+  middle_layers_sizes: [128,128,128]
+  agg_after_mid: true
+  use_movement_embedding: true
+
+

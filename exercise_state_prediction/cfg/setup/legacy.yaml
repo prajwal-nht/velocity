@@ -1,0 +1,15 @@
+# @package _global_
+defaults:
+  - override /model: gru
+  - override /data_loaders/feature_extractor@data_loader.feature_extractors.test: engineered
+  - override /output_aggregator: identity
+
+model:
+  type: gru
+
+data_loader:
+  label_strategy: middle
+  batch_size: 1
+
+
+

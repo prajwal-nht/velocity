@@ -1,0 +1,27 @@
+defaults:
+  - feature_extractor@feature_extractors.train: joint
+  - feature_extractor@feature_extractors.val: joint
+  - feature_extractor@feature_extractors.test: joint
+
+data_path: ${oc.env:DATA_PATH}
+window_size: 16
+stride: 1
+label_strategy: "all"
+batch_size: 32
+subset_size: null
+sources_per_phase:
+  train: [legacy, parish]
+  val: [legacy, parish]
+  test: [legacy, parish]
+movements_per_phase:
+  train: [squat, front_squat]
+  val: [squat, front_squat]
+  test: [squat, front_squat]
+start_idx_per_phase:
+  train: 0
+  val: 0
+  test: 0
+types_per_phase:
+  train: [system]
+  val: [system]
+  test: [system]

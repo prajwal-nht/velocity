@@ -1,0 +1,33 @@
+defaults:
+  - optimizer: adam
+  - lr_scheduler: constant
+  - label_mapping: default
+  - model: stgcn_mstcn
+  - data_loaders: data_loaders
+  - output_aggregator: mean
+  - label_reduction: null
+  - _self_
+
+# Base paths from environment variables
+output_base_path: ${oc.env:OUTPUT_BASE_PATH}
+tensorboard_base_path: ${oc.env:TENSORBOARD_BASE_PATH}
+
+# Experiment name configuration
+experiment_name: ???
+full_experiment_name: ${now:%Y-%m-%d_%H-%M-%S}_${experiment_name}
+
+# Actual paths for this experiment
+output_path: ${output_base_path}/${full_experiment_name}
+tensorboard_path: ${tensorboard_base_path}/${full_experiment_name}
+
+device: cpu
+epochs: 100
+
+# Hydra configuration - output inside the experiment output path
+hydra:
+  run:
+    dir: ${output_path}
+  job:
+    chdir: false
+
+
