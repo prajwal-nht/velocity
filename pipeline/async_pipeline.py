@@ -1,23 +1,22 @@
 import asyncio
-import os
-import yaml
-import cv2
-import time
-import logging
-import numpy as np
-from typing import Optional
 import datetime
+import logging
+import os
+import time
 
-from video_handler.video_handler import VideoHandler
+import cv2
+import numpy as np
+import yaml
+
 from object_detector.yolo_infer import YoloInfer
+from pose_analysis.pose_analysis_model import PoseAnalysisModel
+from pose_analysis.test_pose_analysis import display_debug_info, draw_pose_debug_plots  # pose analysis info drawing
 from reid.reid_extractor import ReID
 from tracker.mtracker import Mtracker
-from pose_analysis.pose_analysis_model import PoseAnalysisModel
-from utils.profiler import Profiler
-from utils.logging_utils import get_logger
-
 from tracker.test_tracker import draw_tracker_debug  # bounding box draws
-from pose_analysis.test_pose_analysis import display_debug_info, draw_pose_debug_plots  # pose analysis info drawing
+from utils.logging_utils import get_logger
+from utils.profiler import Profiler
+from video_handler.video_handler import VideoHandler
 
 
 class AsyncPipeline:
@@ -43,10 +42,7 @@ class AsyncPipeline:
             # 4) Tracker
             self.mtracker = Mtracker(config_path="tracker/tracker_config.yaml", debug=self.debug, logger=self.logger)
             # 5) Pose Analysis
-            self.pose_model = PoseAnalysisModel(config_path="pose_analysis/pose_analysis_config.yaml",
-                                                model_type="squat",
-                                                debug=self.debug,
-                                                logger=self.logger)
+            self.pose_model = None
 
         self.socket_server = None  # optional reference
         self.pipeline_tasks = []
@@ -63,7 +59,6 @@ class AsyncPipeline:
         self.draw_queue = None
 
         self.mtracker.reset()
-        self.pose_model.reset()
 
         self.max_batch_size = self.cfg.get("max_batch_size", 4)
         self.drop_policy = self.cfg.get("drop_policy", "drop")
@@ -75,6 +70,8 @@ class AsyncPipeline:
         self.out_writer = None
         self.vid_filename = None
         self.out_video_path = self.cfg.get("draw_video_path", "output")
+
+        self.latencies = []
 
         Profiler.print(self.logger)
 
@@ -104,7 +101,7 @@ class AsyncPipeline:
 
     async def capture_frames(self):
         frame_id = 0
-        last_frame_time = time.time()
+        last_frame_time = time.perf_counter()
         try:
             while not self.stopped:
                 with Profiler("CaptureFrame"):
@@ -113,9 +110,9 @@ class AsyncPipeline:
                         self.logger.info("No more frames from VideoHandler.")
                         break
                     frame_id += 1
-                    current_time = time.time()
+                    current_time = time.perf_counter()
 
-                    with Profiler("CaptureFrame_QueuePut"):
+                    with Profiler("CaptureFrame_QueuePut"): 
                         # put item
                         if self.drop_policy == "drop":
                             try:
@@ -131,7 +128,7 @@ class AsyncPipeline:
                         if elapsed < expected_time:
                             # Sleep or do nothing to maintain consistent FPS (optional)
                             await asyncio.sleep(expected_time - elapsed)
-                        last_frame_time = time.time()
+                        last_frame_time = time.perf_counter()
 
         except asyncio.CancelledError:
             self.logger.debug("capture_frames task canceled.")
@@ -237,7 +234,8 @@ class AsyncPipeline:
                         features=features,
                         keypoints=keypoints
                     )
-                    last_bbox = self.mtracker.last_bbox.tolist() if self.mtracker.last_bbox is not None else [0, 0, 0, 0]
+                    last_bbox = self.mtracker.last_bbox.tolist() if self.mtracker.last_bbox is not None else [0, 0, 0,
+                                                                                                              0]
                     updated_means = self.mtracker.last_updated_means
                     com = self.mtracker.track_history[-1][1] if len(self.mtracker.track_history) else 0
 
@@ -294,6 +292,12 @@ class AsyncPipeline:
                         break
 
                 rep_count, cur_tag = self.pose_model.process_frame(last_pose, com, frame_id, timestamp, last_bbox)
+
+                # latency calculation
+                processing_end_time = time.perf_counter()
+                latency = processing_end_time - timestamp
+                self.latencies.append(latency)
+
                 if rep_count > rep_before:
                     self.logger.info(
                         f'Reps={rep_count}, paces={self.pose_model.rep_paces[rep_count]}, paces_with_time={self.pose_model.rep_paces_time[rep_count]}')
@@ -373,7 +377,11 @@ class AsyncPipeline:
         else:
             model_type = 'shoulder'
 
-        self.pose_model.reset(model_type=model_type, user_height=user_height)
+        self.pose_model = PoseAnalysisModel(model_type=model_type,
+                                            exercise=exercise_name,
+                                            user_height=user_height,
+                                            debug=self.debug,
+                                            logger=self.logger)
         self.vh.reset()
 
         self.pipeline_running = True
@@ -452,9 +460,31 @@ class AsyncPipeline:
 
         self.mtracker.reset()
 
+        # await self._calc_and_log_latency_metrics()
+
         self.logger.info("Clearing pipeline queues post-stop.")
         await self.clear_queues()
         Profiler.print(self.logger)
+
+    def calc_and_log_latency_metrics(self):
+        if self.latencies:
+            latencies_np = np.array(self.latencies)
+            min_latency = np.min(latencies_np)
+            max_latency = np.max(latencies_np)
+            p5_latency = np.percentile(latencies_np, 5)
+            p95_latency = np.percentile(latencies_np, 95)
+            mean_latency = np.mean(latencies_np)
+            median_latency = np.median(latencies_np)
+
+            self.logger.info("--- Frame Processing Latency Statistics ---")
+            self.logger.info(f"Min: {min_latency:.4f}s")
+            self.logger.info(f"Max: {max_latency:.4f}s")
+            self.logger.info(f"5th Percentile: {p5_latency:.4f}s")
+            self.logger.info(f"95th Percentile: {p95_latency:.4f}s")
+            self.logger.info(f"Mean: {mean_latency:.4f}s")
+            self.logger.info(f"Median: {median_latency:.4f}s")
+            self.logger.info("-----------------------------------------")
+            self.latencies.clear()
 
     def stop(self):
         """Stop signal if external code calls it. For consistency."""
@@ -463,7 +493,7 @@ class AsyncPipeline:
 
     async def run_forever(self):
         """(Optional) If you want a single method that starts pipeline and waits for completion."""
-        await self.start_pipeline('squat')
+        await self.start_pipeline('push_press')
         # block until tasks finish
         await asyncio.gather(*self.pipeline_tasks)
         self.logger.info("All pipeline tasks done.")
