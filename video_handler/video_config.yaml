@@ -1,15 +1,15 @@
 # Whether to open a camera by index or a video file path
-use_camera: false # true
+use_camera: true
 camera_index: 0       # Only used if use_camera is true
 
 # If using a video file
-video_path: "/Users/daniel/data/jetsons_data/parish/rack3/2025_10_28_16_51_42.mp4" # "/Users/daniel/data/squat/25_01_11_10_12_05_stream0.mp4" # "example_data/rotated_deadlift/24_08_15_11_02_32_stream0.mp4"
+video_path: "/home/jetson/workspace/data/parish/rack1/2025_11_05_16_37_53.mp4"
 
 # Global param of rotation
-rotation: 0 # 270
+rotation: 270
 
 # Whether to record the frames to an output file
-record_output: false # true
+record_output: true
 output_path: "output"
 
 # Desired FPS (the system tries to capture or skip frames to maintain this)

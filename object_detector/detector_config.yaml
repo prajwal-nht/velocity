@@ -2,7 +2,7 @@
 onnx_model_path: "checkpoints/yolo11s-pose.onnx"
 tensorrt_model_path: "checkpoints/yolo11s-pose.trt"
 
-use_tensorrt: false # true       # Whether to use the TensorRT engine
+use_tensorrt: true       # Whether to use the TensorRT engine
 use_gpu: true            # Attempt to use GPU if available
 input_size: [640, 640]   # (height, width) for the detector's input
 
