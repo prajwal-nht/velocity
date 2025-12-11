@@ -18,8 +18,5 @@ label_descriptions:
   4: "Going Down"
   5: "Special"
 
-pose_sequence_per_movement:
-  squat: [ 4, 2 ]
-  shoulder: [ 2, 4 ]
-  deadlift: [ 2, 4 ]
-  clean: [ 2, 4 ]
+pose_sequence: [ 4, 2 ]
+
