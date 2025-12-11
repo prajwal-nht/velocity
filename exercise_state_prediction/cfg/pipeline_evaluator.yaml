@@ -7,3 +7,4 @@ output_path: ???
 movement: squat
 rep_sequence: ["Going Down", "Going Up"]
 videos: null
+videos_to_ignore: null

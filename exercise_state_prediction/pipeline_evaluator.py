@@ -13,6 +13,7 @@ from exercise_state_prediction.utils.hydra_utils import apply_overrides
 
 class PipelineEvaluator:
     def __init__(self, cfg: Dict[str, Any]):
+        self._videos_to_ignore = cfg.get("videos_to_ignore", None)
         self._videos = cfg.get("videos", None)
         self._postprocessor_cfg = cfg["postprocessor"]
         self._rep_sequence = cfg["rep_sequence"]
@@ -29,6 +30,8 @@ class PipelineEvaluator:
         metrics_per_vid = {}
         for postprocessor_input_file in self._test_results_path.rglob("postprocessor_input.csv"):
             if self._videos is not None and postprocessor_input_file.parent.name not in self._videos:
+                continue
+            if self._videos_to_ignore is not None and postprocessor_input_file.parent.name in self._videos_to_ignore:
                 continue
             preds_file = postprocessor_input_file.parent / "preds.csv"
             targets = pd.read_csv(preds_file, index_col=0)["target"]
