@@ -136,7 +136,7 @@ def draw_pose_debug_plots(pam: PoseAnalysisModel, vid_save_path: str):
     print("Saved plots next to video.")
 
 
-def test_pose_analysis_flow(model_type="squat", save_output=False, show=False, debug=False):
+def test_pose_analysis_flow(model_type="squat", exercise_name: str = "squat" , save_output=False, show=False, debug=False):
     """
     A minimal synchronous pipeline that:
       1) opens a video using VideoHandler
@@ -153,7 +153,7 @@ def test_pose_analysis_flow(model_type="squat", save_output=False, show=False, d
     detector = YoloInfer(config_path="object_detector/detector_config.yaml")
     reid = ReID(config_path="reid/reid_config.yaml", debug=debug)
     mtracker = Mtracker(config_path="tracker/tracker_config.yaml", debug=debug)
-    pam = PoseAnalysisModel(config_path="pose_analysis/pose_analysis_config.yaml",
+    pam = PoseAnalysisModel(exercise=exercise_name,
                             model_type=model_type,
                             user_height=180,
                             debug=debug)
@@ -280,5 +280,5 @@ def test_pose_analysis_flow(model_type="squat", save_output=False, show=False, d
 
 
 if __name__ == "__main__":
-    test_pose_analysis_flow(model_type="shoulder", save_output=True, show=True, debug=True)
+    test_pose_analysis_flow(model_type="squat", exercise_name="somo_squat", save_output=True, show=False, debug=True)
     Profiler.print()

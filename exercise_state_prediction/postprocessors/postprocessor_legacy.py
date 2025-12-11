@@ -18,7 +18,7 @@ class PostprocessorLegacy:
         self.pose_cfg = pose_cfg
         self.user_height_cm = user_height
         self.logger = logger if logger is not None else get_logger(__name__)
-        self.pose_sequence = self.pose_cfg["pose_sequence_per_movement"][movement]
+        self.pose_sequence = self.pose_cfg["pose_sequence"]
 
         g = self.pose_cfg.get
         self.alpha = g("alpha", 0.9)
@@ -122,8 +122,6 @@ class PostprocessorLegacy:
 
     def _initialize_state(self) -> None:
         """Clear all rolling buffers and FSM counters."""
-        self.memory: List[np.ndarray] = []
-        self.center_memory: List[float] = []
 
         self.tag_memory_history: List[int] = []
         self.tag_memory = self.tag_memory_history  # compat alias
@@ -391,3 +389,7 @@ class PostprocessorLegacy:
             roll = self.alpha * v + (1 - self.alpha) * roll
             out[i] = roll
         return out
+
+    @property
+    def seen_first_label(self):
+        return self._seen_first_label

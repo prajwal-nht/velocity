@@ -23,7 +23,7 @@ class FeatureExtractorJoint:
             min_scale: Optional[float] = None):
         self._window_weights = np.power(window_weights_decay, np.arange(scale_window -1 , -1, -1, dtype=np.float32))
         self._local_average = local_average
-        self._scale_window = scale_window
+        self._scale_window_size = scale_window
         self._min_scale = min_scale
         self._landmarks_transform_mapping = self._create_landmarks_transform_mapping(
             landmarks_mapping, landmarks_names, target_landmarks_names
@@ -38,6 +38,54 @@ class FeatureExtractorJoint:
         self._ema_decay = ema_decay
         self._norm_mode = norm_mode
         self._scale_conf_threshold = scale_conf_threshold
+        self._scales_window = deque([0.0] * self._scale_window_size, maxlen=self._scale_window_size)
+        self._confs_windows = deque([0.0] * self._scale_window_size, maxlen=self._scale_window_size)
+
+    def extract_online(self, lms: np.ndarray) -> np.ndarray:
+        lms = self._rearrange_landmarks_online(lms)
+        centered = lms.copy()
+        centered[:, :2] = centered[:, :2] - np.mean(
+            lms[self._center_by, :2], axis=0, keepdims=True
+        )
+        frame_scale = np.array(
+            [
+                np.linalg.norm(
+                    centered[scale_by[1], :2] - centered[scale_by[0], :2],
+                )
+                for scale_by in self._scale_by
+            ]).mean(axis=0)
+        frame_conf = np.array(
+            [
+                (centered[scale_by[1], 2] + centered[scale_by[0], 2]) / 2
+                for scale_by in self._scale_by
+            ]
+        ).mean(axis=0)
+        if self._norm_mode == "local":
+            scaled = centered.copy()
+            if frame_conf >= self._scale_conf_threshold:
+                self._scales_window.append(frame_scale)
+                self._confs_windows.append(frame_conf)
+            else:
+                self._scales_window.append(0.0)
+                self._confs_windows.append(0.0)
+            if self._local_average:
+                confs_arr = np.array(self._confs_windows)
+                valid_conf = np.where(confs_arr >= self._scale_conf_threshold)[0]
+                if len(valid_conf) > 0:
+                    weights = confs_arr[valid_conf] * self._window_weights[valid_conf]
+                    weights = weights / np.sum(weights)
+                    frame_scale = max(
+                        np.average(np.array(self._scales_window)[valid_conf], weights=weights),
+                        self._min_scale)
+                else:
+                    frame_scale = self._min_scale
+            else:
+                frame_scale = max(self._scales_window[-1], self._min_scale)
+            scaled[:, :2] = scaled[:, :2] / frame_scale
+        else:
+            raise NotImplementedError
+
+        return scaled
 
     def extract(
             self,
@@ -95,8 +143,8 @@ class FeatureExtractorJoint:
 
             return scaled
         elif self._norm_mode == "local":
-            scales_window = deque([0.0] * self._scale_window ,maxlen=self._scale_window)
-            confs_windows = deque([0.0] * self._scale_window, maxlen=self._scale_window)
+            scales_window = deque([0.0] * self._scale_window_size, maxlen=self._scale_window_size)
+            confs_windows = deque([0.0] * self._scale_window_size, maxlen=self._scale_window_size)
             scaled = centered.copy()
             for i_frame, (frame_scale, frame_conf) in enumerate(zip(scales_per_frame, scale_confs_per_frame)):
                 if frame_conf >= self._scale_conf_threshold:
@@ -159,4 +207,13 @@ class FeatureExtractorJoint:
                 out_lms[:, landmark_idx] = lms[:, source_landmark_idxs[0]]
             else:
                 out_lms[:, landmark_idx] = np.mean(lms[:, source_landmark_idxs], axis=1)
+        return out_lms
+
+    def _rearrange_landmarks_online(self, lms: np.ndarray) -> np.ndarray:
+        out_lms = np.zeros((len(self._landmarks_transform_mapping), lms.shape[1]), dtype=lms.dtype)
+        for landmark_idx, source_landmark_idxs in self._landmarks_transform_mapping.items():
+            if len(source_landmark_idxs) == 1:
+                out_lms[landmark_idx] = lms[source_landmark_idxs[0]]
+            else:
+                out_lms[landmark_idx] = np.mean(lms[source_landmark_idxs], axis=0)
         return out_lms

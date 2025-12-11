@@ -2,7 +2,6 @@ type: engineered
 beta: 0.1
 pose_size: 51
 norm_type: ema
-use_landmarks: true
 features_cfg:
   - type: angle
     points: [ 5, 7, 9 ]
