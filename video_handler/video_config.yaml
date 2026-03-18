@@ -1,12 +1,12 @@
 # Whether to open a camera by index or a video file path
-use_camera: true
+use_camera: false
 camera_index: 0       # Only used if use_camera is true
 
 # If using a video file
-video_path: "/home/jetson/workspace/data/parish/rack1/2025_11_05_16_37_53.mp4"
+video_path: "d:/motivision/elp_oh3.mp4"
 
 # Global param of rotation
-rotation: 270
+rotation: 0
 
 # Whether to record the frames to an output file
 record_output: true

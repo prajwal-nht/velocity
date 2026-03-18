@@ -1,0 +1,151 @@
+{
+  "timestamp": "20260303_232326",
+  "total_videos": 20,
+  "perfect_matches": 4,
+  "average_accuracy": 80.0775,
+  "overall_accuracy": 97.61904761904762,
+  "total_ground_truth_reps": 126,
+  "total_predicted_reps": 129,
+  "results": [
+    {
+      "video": "2025_06_02_11_03_39.mp4",
+      "gt": 7,
+      "pred": 8,
+      "diff": 1,
+      "acc": 85.71
+    },
+    {
+      "video": "2025_06_02_11_12_57.mp4",
+      "gt": 8,
+      "pred": 7,
+      "diff": -1,
+      "acc": 87.5
+    },
+    {
+      "video": "2025_06_09_11_08_24.mp4",
+      "gt": 8,
+      "pred": 7,
+      "diff": -1,
+      "acc": 87.5
+    },
+    {
+      "video": "2025_06_09_11_10_06.mp4",
+      "gt": 8,
+      "pred": 7,
+      "diff": -1,
+      "acc": 87.5
+    },
+    {
+      "video": "2025_06_09_11_10_08.mp4",
+      "gt": 8,
+      "pred": 6,
+      "diff": -2,
+      "acc": 75.0
+    },
+    {
+      "video": "2025_06_09_11_15_45.mp4",
+      "gt": 8,
+      "pred": 7,
+      "diff": -1,
+      "acc": 87.5
+    },
+    {
+      "video": "2025_06_09_11_16_15.mp4",
+      "gt": 9,
+      "pred": 8,
+      "diff": -1,
+      "acc": 88.89
+    },
+    {
+      "video": "2025_06_09_11_19_51.mp4",
+      "gt": 8,
+      "pred": 9,
+      "diff": 1,
+      "acc": 87.5
+    },
+    {
+      "video": "25_01_11_11_24_18_stream0.mp4",
+      "gt": 9,
+      "pred": 11,
+      "diff": 2,
+      "acc": 77.78
+    },
+    {
+      "video": "25_01_11_11_57_10_stream0.mp4",
+      "gt": 10,
+      "pred": 7,
+      "diff": -3,
+      "acc": 70.0
+    },
+    {
+      "video": "25_01_18_10_21_02_stream0.mp4",
+      "gt": 8,
+      "pred": 12,
+      "diff": 4,
+      "acc": 50.0
+    },
+    {
+      "video": "DL114.mov",
+      "gt": 4,
+      "pred": 4,
+      "diff": 0,
+      "acc": 100.0
+    },
+    {
+      "video": "DL117.mov",
+      "gt": 4,
+      "pred": 6,
+      "diff": 2,
+      "acc": 50.0
+    },
+    {
+      "video": "DL15.mov",
+      "gt": 4,
+      "pred": 5,
+      "diff": 1,
+      "acc": 75.0
+    },
+    {
+      "video": "DL19.mov",
+      "gt": 4,
+      "pred": 4,
+      "diff": 0,
+      "acc": 100.0
+    },
+    {
+      "video": "DL25.mov",
+      "gt": 4,
+      "pred": 6,
+      "diff": 2,
+      "acc": 50.0
+    },
+    {
+      "video": "DL31.mov",
+      "gt": 3,
+      "pred": 4,
+      "diff": 1,
+      "acc": 66.67
+    },
+    {
+      "video": "DL38.mov",
+      "gt": 4,
+      "pred": 3,
+      "diff": -1,
+      "acc": 75.0
+    },
+    {
+      "video": "DL80.mov",
+      "gt": 4,
+      "pred": 4,
+      "diff": 0,
+      "acc": 100.0
+    },
+    {
+      "video": "DL85.mov",
+      "gt": 4,
+      "pred": 4,
+      "diff": 0,
+      "acc": 100.0
+    }
+  ]
+}

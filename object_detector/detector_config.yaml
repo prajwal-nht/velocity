@@ -8,7 +8,7 @@ input_size: [640, 640]   # (height, width) for the detector's input
 
 # NMS and confidence thresholds
 max_nms_iou_threshold: 0.7
-min_confidence_threshold: 0.6
+min_confidence_threshold: 0.3  # Lowered from 0.6 to 0.3
 
 # Minimum bounding box size (width, height)
 min_size: [50, 50]

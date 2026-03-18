@@ -8,10 +8,16 @@ from typing import Dict, Any, List, Union, Optional
 from utils.logging_utils import get_logger
 from utils.profiler import Profiler
 
-# TensorRT imports
-import tensorrt as trt
-import pycuda.driver as cuda
-import pycuda.autoinit  # Ensures CUDA driver is initialized
+# TensorRT and PyCUDA are only available on Jetson devices
+try:
+    import tensorrt as trt
+    import pycuda.driver as cuda
+    import pycuda.autoinit  # Ensures CUDA driver is initialized
+    TENSORRT_AVAILABLE = True
+except ImportError:
+    TENSORRT_AVAILABLE = False
+    trt = None
+    cuda = None
 
 
 class ReID:
@@ -42,12 +48,10 @@ class ReID:
         self.use_gpu = self.cfg.get("use_gpu", True)
 
         # **New**: TensorRT flags/paths
-        self.use_tensorrt = self.cfg.get("use_tensorrt", False)
+        self.use_tensorrt = self.cfg.get("use_tensorrt", False) and TENSORRT_AVAILABLE
         self.tensorrt_model_path = self.cfg.get("tensorrt_model_path", "checkpoints/osnet_x0_5.trt")
 
         if self.use_tensorrt:
-            import tensorrt as trt
-            import pycuda.driver as cuda
             # Initialize TensorRT
             self.logger.info("Using TensorRT for ReID.")
             self.trt_logger = trt.Logger(trt.Logger.WARNING)

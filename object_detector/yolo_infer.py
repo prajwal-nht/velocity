@@ -9,9 +9,17 @@ import logging
 from typing import Tuple, List, Dict, Any, Union, Optional
 from utils.profiler import Profiler
 from utils.logging_utils import get_logger
-import tensorrt as trt
-import pycuda.driver as cuda
-import pycuda.autoinit  # Initializes CUDA driver
+
+# TensorRT and PyCUDA are only available on Jetson devices
+try:
+    import tensorrt as trt
+    import pycuda.driver as cuda
+    import pycuda.autoinit  # Initializes CUDA driver
+    TENSORRT_AVAILABLE = True
+except ImportError:
+    TENSORRT_AVAILABLE = False
+    trt = None
+    cuda = None
 
 
 class YoloInfer:
@@ -38,13 +46,11 @@ class YoloInfer:
         self.use_gpu = self.cfg.get("use_gpu", True)
         self.input_size = tuple(self.cfg.get("input_size", (640, 640)))  # (H, W)
         self.to_rgb = self.cfg.get("to_rgb", True)
-        self.use_tensorrt = self.cfg.get("use_tensorrt", False)
+        self.use_tensorrt = self.cfg.get("use_tensorrt", False) and TENSORRT_AVAILABLE
         # self.device = 'cuda' if self.use_gpu and torch.cuda.is_available() else 'cpu'
 
         # ONNX / TensorRT model paths
         if self.use_tensorrt:
-            import tensorrt as trt
-            import pycuda.driver as cuda
             self.model_path = self.cfg.get("tensorrt_model_path", "checkpoints/yolov8s-pose.trt")
             self.logger.info(f"Using TensorRT engine: {self.model_path}")
             self.trt_logger = trt.Logger(trt.Logger.WARNING)

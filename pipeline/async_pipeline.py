@@ -370,7 +370,7 @@ class AsyncPipeline:
 
         if 'squat' in exercise_name.lower():
             model_type = 'squat'
-        elif 'deadlift' in exercise_name.lower():
+        elif 'deadlift' in exercise_name.lower() or 'rdl' in exercise_name.lower():
             model_type = 'deadlift'
         elif 'clean' in exercise_name.lower():
             model_type = 'clean'

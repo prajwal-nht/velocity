@@ -5,3 +5,22 @@ output/
 logs/
 runs/
 example_data/
+
+# Videos
+*.mp4
+*.mov
+*.MOV
+*.avi
+*.mkv
+
+# Large model/checkpoint files
+checkpoints/
+*.trt
+*.engine
+
+# Zip files
+*.zip
+
+# Data files
+*.csv
+*.pkl

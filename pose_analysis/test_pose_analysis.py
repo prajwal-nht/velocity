@@ -17,6 +17,7 @@ from reid.reid_extractor import ReID
 from tracker.mtracker import Mtracker
 from tracker.test_tracker import draw_tracker_debug
 from pose_analysis.pose_analysis_model import PoseAnalysisModel
+from pose_analysis.prediction_logger import PredictionLogger
 from utils.profiler import Profiler
 
 def display_label(frame: np.ndarray, label: int):
@@ -39,12 +40,20 @@ def display_debug_info(frame: np.ndarray, pam: PoseAnalysisModel):
                 # f'Count: {pam.rep_count}',
                 (30, 60), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 255, 0), 1)
 
-    down_duration = pam.rep_paces.get(pam.rep_count, {}).get('Going Down', 0)
-    down_velocity = pam.rep_velocities.get(pam.rep_count, {}).get('Velocity Down', 0)
-    down_duration_timestamp = pam.rep_paces_time.get(pam.rep_count, {}).get('Going Down', 0)
     up_duration = pam.rep_paces.get(pam.rep_count, {}).get('Going Up', 0)
-    up_velocity = pam.rep_velocities.get(pam.rep_count, {}).get('Velocity Up', 0)
     up_duration_timestamp = pam.rep_paces_time.get(pam.rep_count, {}).get('Going Up', 0)
+    down_duration = pam.rep_paces.get(pam.rep_count, {}).get('Going Down', 0)
+    down_duration_timestamp = pam.rep_paces_time.get(pam.rep_count, {}).get('Going Down', 0)
+
+    # Correct Mapping of Phase 1/2 to Up/Down based on exercise type
+    # For Shoulder Press [2, 4]: Phase 1 is Up, Phase 2 is Down
+    # For Deadlift [4, 2]: Phase 1 is Down, Phase 2 is Up
+    if pam._postprocessor.pose_sequence == [2, 4]:
+        up_velocity = pam.rep_velocities.get(pam.rep_count, {}).get('Phase 1', 0)
+        down_velocity = pam.rep_velocities.get(pam.rep_count, {}).get('Phase 2', 0)
+    else:
+        down_velocity = pam.rep_velocities.get(pam.rep_count, {}).get('Phase 1', 0)
+        up_velocity = pam.rep_velocities.get(pam.rep_count, {}).get('Phase 2', 0)
 
     cv2.putText(frame,
                 f'Up duration: {up_duration:.2f}/ {up_duration_timestamp:.2f} sec',
@@ -158,20 +167,53 @@ def test_pose_analysis_flow(model_type="squat", exercise_name: str = "squat" , s
                             user_height=180,
                             debug=debug)
 
+    # Initialize prediction logger
+    video_name = Path(vh.video_path).stem if not vh.use_camera else "camera_feed"
+    pred_log_path = os.path.join('output', f"{video_name}_predictions.txt")
+    pred_logger = PredictionLogger(
+        output_path=pred_log_path,
+        label_descriptions=pam.label_descriptions
+    )
+
     # Optional: set up output writer
     out_writer = None
     if save_output:
+        # We need to read the first frame to know the exact dimensions and FPS
+        success, first_frame = vh.cap.read()
+        if not success:
+            print("Error: Could not read first frame to initialize VideoWriter")
+            return
+        
+        # Reset VideoHandler so we can process from frame 1
+        vh.cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
+        
+        # Determine actual dimensions of the frame (after rotation)
+        first_frame = vh.rotate_frame(first_frame)
+        height, width = first_frame.shape[:2]
+        
+        # Get actual FPS from video file, or fallback to config
+        file_fps = vh.cap.get(cv2.CAP_PROP_FPS)
+        fps = file_fps if (file_fps > 0 and file_fps < 100) else vh.required_fps
+        
         fourcc = cv2.VideoWriter_fourcc(*'mp4v')
-        width = int(vh.cap.get(cv2.CAP_PROP_FRAME_WIDTH))
-        height = int(vh.cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
-        if vh.rotation in [90, 270]:
-            width, height = height, width
-        fps = vh.required_fps
         os.makedirs("output", exist_ok=True)
-        outpath = vh.video_path if not vh.use_camera else os.path.join(vh.output_path, f"{ts}.mp4")
-        outpath = os.path.join('output', os.path.basename(outpath).replace('.mp4', 'pose_out.mp4'))
+        
+        # Fix output path generation
+        ts = datetime.datetime.now().strftime("%Y_%m_%d_%H_%M_%S")
+        outpath = os.path.join('output', f"{ts}.mp4")
+        
+        # Ensure output directory exists
+        os.makedirs(os.path.dirname(outpath), exist_ok=True)
+        
         out_writer = cv2.VideoWriter(outpath, fourcc, fps, (width, height))
-        print(f"Saving output to {outpath}")
+        if not out_writer.isOpened():
+            print(f"Warning: Could not open video writer for {outpath}")
+            out_writer = None
+        else:
+            print(f"Saving output to {outpath} ({width}x{height} at {fps} FPS)")
+
+    # Define video FPS for accurate timestamping
+    video_fps = vh.cap.get(cv2.CAP_PROP_FPS) or vh.required_fps
 
     frame_count = 0
     dt = []
@@ -188,7 +230,18 @@ def test_pose_analysis_flow(model_type="squat", exercise_name: str = "squat" , s
         pbar.update(1)
         pbar.total = frame_count
         t0 = time.time()
-        timestamp = t0
+        
+        # Use real video timestamps for accurate duration on VFR/HFR files (like iPad)
+        if not vh.use_camera:
+            v_ts = vh.cap.get(cv2.CAP_PROP_POS_MSEC) / 1000.0
+            # If POS_MSEC is 0 (first frame) or fails (returns 0 for all frames on some codecs)
+            # Use frame counting as a fallback, but preserve the 0.0 start.
+            if v_ts > 0:
+                timestamp = v_ts
+            else:
+                timestamp = (max(0, frame_count - 1) / video_fps)
+        else:
+            timestamp = t0
         # 1) Detector
         det_results = detector(frame)  # list of detection dicts, batch=1 => det_results[0]
         if not det_results:
@@ -233,7 +286,21 @@ def test_pose_analysis_flow(model_type="squat", exercise_name: str = "squat" , s
         all_skeletons.append(landmarks)
         all_coms.append(last_center)
 
-        rep_count, cur_tag = pam.process_frame(landmarks, last_center[1], frame_count, timestamp, last_bbox)
+        rep_count, cur_tag = pam.process_frame(landmarks, last_center[1], frame_count, timestamp, last_bbox, img_height=frame.shape[0])
+        
+        # Log frame prediction
+        try:
+            pred_logger.log_frame(
+                frame_num=frame_count,
+                timestamp=timestamp,
+                state_label=cur_tag,
+                rep_count=rep_count,
+                com_y=last_center[1]
+            )
+        except Exception as e:
+            if debug:
+                print(f"Warning: Failed to log frame {frame_count}: {e}")
+        
         if debug and total_reps != rep_count:
             total_reps = rep_count
             print(f"Frame: {frame_count}, rep_count={rep_count}, current_tag={cur_tag}")
@@ -247,7 +314,11 @@ def test_pose_analysis_flow(model_type="squat", exercise_name: str = "squat" , s
 
         # 5) Show or save
         if out_writer:
-            out_writer.write(frame_out)
+            if frame_out.shape[1] == width and frame_out.shape[0] == height:
+                out_writer.write(frame_out)
+            else:
+                print(f"Warning: Frame size mismatch at frame {frame_count}. "
+                      f"Expected {width}x{height}, got {frame_out.shape[1]}x{frame_out.shape[0]}")
         if show:
             cv2.imshow("Tracker Sync Pipeline", frame_out)
             if cv2.waitKey(1) & 0xFF == ord('q'):
@@ -257,14 +328,37 @@ def test_pose_analysis_flow(model_type="squat", exercise_name: str = "squat" , s
     vh.release()
     if out_writer:
         out_writer.release()
+        print(f"Output video saved successfully")
     cv2.destroyAllWindows()
 
-    all_bboxes = np.stack(all_bboxes)
-    all_skeletons = np.stack(all_skeletons)
-    all_coms = np.stack(all_coms)
+    # Write prediction log
+    try:
+        pred_logger.write_to_file()
+    except Exception as e:
+        print(f"Error writing prediction log: {e}")
 
-    with open(Path('output') / f"{Path(vh.video_path).stem}.pkl", "wb") as f:
-        pickle.dump({"bboxes": all_bboxes, "skeletons": all_skeletons, "coms": all_coms}, f)
+    # Save analysis data to pickle
+    try:
+        all_bboxes = np.stack(all_bboxes)
+        all_skeletons = np.stack(all_skeletons)
+        all_coms = np.stack(all_coms)
+
+        with open(Path('output') / f"{Path(vh.video_path).stem}.pkl", "wb") as f:
+            pickle.dump({
+                "bboxes": all_bboxes, 
+                "skeletons": all_skeletons, 
+                "coms": all_coms,
+                "rep_count": pam.rep_count,
+                "rep_velocities": pam.rep_velocities,
+                "rep_paces": pam.rep_paces,
+                "rep_paces_time": pam.rep_paces_time,
+                "rep_boundaries": pam._postprocessor.rep_boundaries,
+                "reps": pam._postprocessor.reps
+            }, f)
+        print(f"Analysis data saved to pickle file")
+    except Exception as e:
+        print(f"Error saving pickle file: {e}")
+        print(f"Rep data still available: rep_count={pam.rep_count}, velocities={pam.rep_velocities}")
 
     total_time = sum(dt)
     avg_fps = frame_count / total_time if total_time else 0
@@ -280,5 +374,11 @@ def test_pose_analysis_flow(model_type="squat", exercise_name: str = "squat" , s
 
 
 if __name__ == "__main__":
-    test_pose_analysis_flow(model_type="squat", exercise_name="somo_squat", save_output=True, show=False, debug=True)
+    test_pose_analysis_flow(
+        model_type="shoulder",      # Exercise folder name
+        exercise_name="shoulder",   # Specific exercise variant
+        save_output=True,           # Save annotated video
+        show=False,                 # Set True to see live preview
+        debug=True                  # Print detailed logs
+    )
     Profiler.print()

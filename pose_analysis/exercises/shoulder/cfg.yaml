@@ -1,14 +1,27 @@
 use_gpu: false
 memory_window_size: 16
+velocity_config:
+  method: "joint"  # Options: "joint" or "com" (center of mass)
+  primary_joint: "LWrist"  # Joint to track for velocity (shoulder press uses wrist)
+  axis: "y"  # Vertical movement
+  smoothing: "ema"  # Exponential moving average
+  smoothing_alpha: 0.4  # Increased from 0.3 to better match GT sensor smoothing
+  bbox_scaling: "bone"    # Use skeletal bones (Neck to Hip) to establish the ruler
+  torso_ratio: 0.30       # Adult torso (Neck-to-Hip) is approx 30% of total height
+  user_height_cm: 180      # <--- CHANGE THIS for different athletes (e.g. 172 or 160)
+  use_rest_calibration: true
+  calibration_ignore_labels: [1] # Ignore 'Rest up' (arms up) for reference scaling
+  max_velocity_threshold: 2.5    # Physically impossible for human press (eliminates noise)
 postprocessor:
   alpha: 0.9
   flat_thresh: 0.0005
   max_invalid_transitions: 2
   min_bbox_change: 5   # percent, use 0-100
-  min_duration_up: 3
-  min_duration_down: 3
-  state_threshold: 3
-  fix_labels: true
+  min_duration_up: 6
+  min_duration_down: 6
+  state_threshold: 4
+  min_displacement_cm: 20  # Specifically tuned for shoulder press ROM
+  fix_labels: true 
   ignore_unlabeled: false
   pose_sequence: [ 2, 4 ]
   label_descriptions:
@@ -19,104 +32,64 @@ postprocessor:
     3: "Rest down"
     4: "Going Down"
     5: "Special"
+model_output_idx: 8
 output_aggregator:
   type: identity
 feature_extractor:
-  type: engineered
-  beta: 0.1
-  pose_size: 51
-  norm_type: ema
-  features_cfg:
-    - type: angle
-      points: [ 5, 7, 9 ]
-      dimension: 2
-    - type: angle
-      points: [ 6, 8, 10 ]
-      dimension: 2
-    - type: angle
-      points: [ 7, 5, 11 ]
-      dimension: 2
-    - type: angle
-      points: [ 7, 5, 6 ]
-      dimension: 2
-    - type: angle
-      points: [ 8, 6, 10 ]
-      dimension: 2
-    - type: angle
-      points: [ 8, 6, 5 ]
-      dimension: 2
-    - type: angle
-      points: [ 11, 13, 15 ]
-      dimension: 2
-    - type: angle
-      points: [ 12, 14, 16 ]
-      dimension: 2
-    - type: angle
-      points: [ 12, 11, 13 ]
-      dimension: 2
-    - type: angle
-      points: [ 5, 11, 13 ]
-      dimension: 2
-    - type: angle
-      points: [ 11, 12, 14 ]
-      dimension: 2
-    - type: angle
-      points: [ 6, 12, 14 ]
-      dimension: 2
-    - type: distance
-      points: [ 9, 10 ]
-      dimension: 2
-    - type: distance
-      points: [ 13, 14 ]
-      dimension: 2
-    - type: distance
-      points: [ 15, 16 ]
-      dimension: 2
-    - type: distance
-      points: [ 5, 6 ]
-      dimension: 2
-    - type: distance
-      points: [ 11, 12 ]
-      dimension: 2
-    - type: distance
-      points: [ 5, 11 ]
-      dimension: 2
-    - type: distance
-      points: [ 6, 12 ]
-      dimension: 2
-    - type: point_to_line_distance
-      points: [ 5, 6, 12 ]
-      dimension: 2
-    - type: point_to_line_distance
-      points: [ 5, 6, 11 ]
-      dimension: 2
-    - type: point_to_line_distance
-      points: [ 6, 12, 8 ]
-      dimension: 2
-    - type: point_to_line_distance
-      points: [ 5, 11, 7 ]
-      dimension: 2
-    - type: line_distance
-      points: [ 5, 9, 6, 10 ]
-      dimension: 2
-    - type: line_distance
-      points: [ 5, 7, 6, 8 ]
-      dimension: 2
-    - type: line_distance
-      points: [ 12, 14, 11, 13 ]
-      dimension: 2
-    - type: line_distance
-      points: [ 12, 16, 11, 15 ]
-      dimension: 2
-    - type: angle
-      points: [ 11, 5, 6 ]
-      dimension: 2
-    - type: angle
-      points: [ 12, 5, 6 ]
-      dimension: 2
-    - type: point_to_line_distance
-      points: [ 11, 5, 6 ]
-      dimension: 2
-    - type: point_to_line_distance
-      points: [ 12, 5, 6 ]
-      dimension: 2
+  type: joint
+  norm_mode: local
+  local_average: true
+  ema_decay: 0.1
+  scale_conf_threshold: 0.5
+  scale_window: 5
+  window_weights_decay: 1.0
+  min_scale: 40.0
+  landmarks_mapping:
+    Neck:
+      - LShoulder
+      - RShoulder
+
+  center_by:
+    - LHip
+    - RHip
+
+  scale_by:
+    - [ LShoulder, RShoulder ]
+
+  landmarks_names:
+    - "Nose"
+    - "LEye"
+    - "REye"
+    - "LEar"
+    - "REar"
+    - "LShoulder"
+    - "RShoulder"
+    - "LElbow"
+    - "RElbow"
+    - "LWrist"
+    - "RWrist"
+    - "LHip"
+    - "RHip"
+    - "LKnee"
+    - "RKnee"
+    - "LAnkle"
+    - "RAnkle"
+  target_landmarks_names:
+    - "Nose"
+    - "Neck"
+    - "RShoulder"
+    - "RElbow"
+    - "RWrist"
+    - "LShoulder"
+    - "LElbow"
+    - "LWrist"
+    - "RHip"
+    - "RKnee"
+    - "RAnkle"
+    - "LHip"
+    - "LKnee"
+    - "LAnkle"
+    - "REye"
+    - "LEye"
+    - "REar"
+    - "LEar"

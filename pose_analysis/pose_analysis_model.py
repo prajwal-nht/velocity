@@ -64,7 +64,7 @@ class PoseAnalysisModel:
 
         self._feature_extractor = FeatureExtractorFactory.create(self.pose_cfg["feature_extractor"])
         self._model_output_idx = self.pose_cfg.get("model_output_idx", None)
-        self._postprocessor = PostprocessorLegacy(self.pose_cfg["postprocessor"], movement=self.model_type,
+        self._postprocessor = PostprocessorLegacy(self.pose_cfg, movement=self.model_type,
                                                   user_height=self.user_height_cm, logger=self.logger)
 
         self._initialize_state()
@@ -88,7 +88,8 @@ class PoseAnalysisModel:
             bbox_feature: float,
             frame_id: int,
             timestamp: float,
-            bbox: List[float]
+            bbox: List[float],
+            img_height: int = 1
     ):
         """
         Ingest a pose frame → update FSM → return (rep_count, tag).
@@ -109,7 +110,7 @@ class PoseAnalysisModel:
             tag = self._infer_tag(np.expand_dims(np.asarray(self.memory, np.float32), 0))
             # TODO: This assumes label_strategy == middle, need to adjust
             com_y = self.center_memory[len(self.center_memory) // 2]
-            self._postprocess(tag, frame_id, com_y, timestamp, bbox)
+            self._postprocess(tag, frame_id, com_y, timestamp, bbox, landmarks, img_height)
         return self._postprocessor.rep_count, tag
 
     # ------------------------------------------------------------------
@@ -129,19 +130,19 @@ class PoseAnalysisModel:
             model_result = self.session.run(None, input_feed=inputs_dict)[0]
             if self._model_output_idx is not None:
                 model_result = model_result[:, self._model_output_idx, :]
-            return int(np.argmax(model_result, 1)[0])
+            return int(np.argmax(model_result, axis=1)[0])
 
     # ------------------------------------------------------------------
     # FSM / POST-PROCESS
     # ------------------------------------------------------------------
-    def _postprocess(self, tag: int, fid: int, com: float, ts: float, bbox: List[float]) -> None:
+    def _postprocess(self, tag: int, fid: int, com: float, ts: float, bbox: List[float], landmarks: np.ndarray, img_height: int = 1) -> None:
         """
         Finite-state-machine update for one frame.
         A “noise gate” keeps everything Unknown/Unlabeled until the first
         required label `pose_sequence[0]` appears.
         """
         with Profiler("PoseAnalysisPostprocess"):
-            self._postprocessor.run(tag=tag, fid=fid, com=com, ts=ts, bbox=bbox)
+            self._postprocessor.run(tag=tag, fid=fid, com=com, ts=ts, bbox=bbox, landmarks=landmarks, img_height=img_height)
             if self.seen_first_label:
                 self.debug_memory.append([tag, com])
             else:

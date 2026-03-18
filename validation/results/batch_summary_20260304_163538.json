@@ -1,0 +1,884 @@
+{
+  "timestamp": "20260304_163538",
+  "folder": "validation/testingdata_validation",
+  "exercise": "deadlift",
+  "total_videos": 20,
+  "successful_tests": 20,
+  "failed_tests": 0,
+  "perfect_matches": 9,
+  "average_accuracy": 82.78,
+  "overall_accuracy": 86.5079365079365,
+  "total_ground_truth_reps": 126,
+  "total_predicted_reps": 143,
+  "results": [
+    {
+      "video_path": "validation\\testingdata_validation\\2025_06_02_11_03_39.mp4",
+      "csv_path": "validation\\testingdata_validation\\2025_06_02_11_03_39.csv",
+      "exercise": "deadlift",
+      "ground_truth_reps": 7,
+      "predicted_reps": 9,
+      "rep_difference": 2,
+      "accuracy": 71.43,
+      "ground_truth_state_distribution": {
+        "unlabelled": 135,
+        "positioning": 27,
+        "going_up": 76,
+        "rest_up": 104,
+        "going_down": 107,
+        "rest_down": 28
+      },
+      "ground_truth_rep_frames": [
+        [
+          146,
+          189
+        ],
+        [
+          200,
+          225
+        ],
+        [
+          239,
+          266
+        ],
+        [
+          280,
+          310
+        ],
+        [
+          325,
+          350
+        ],
+        [
+          364,
+          393
+        ],
+        [
+          407,
+          430
+        ]
+      ]
+    },
+    {
+      "video_path": "validation\\testingdata_validation\\2025_06_02_11_12_57.mp4",
+      "csv_path": "validation\\testingdata_validation\\2025_06_02_11_12_57.csv",
+      "exercise": "deadlift",
+      "ground_truth_reps": 8,
+      "predicted_reps": 8,
+      "rep_difference": 0,
+      "accuracy": 100.0,
+      "ground_truth_state_distribution": {
+        "unlabelled": 187,
+        "going_down": 97,
+        "rest_down": 16,
+        "going_up": 86,
+        "rest_up": 53
+      },
+      "ground_truth_rep_frames": [
+        [
+          122,
+          142
+        ],
+        [
+          146,
+          166
+        ],
+        [
+          171,
+          196
+        ],
+        [
+          202,
+          227
+        ],
+        [
+          234,
+          261
+        ],
+        [
+          269,
+          299
+        ],
+        [
+          306,
+          331
+        ],
+        [
+          338,
+          365
+        ]
+      ]
+    },
+    {
+      "video_path": "validation\\testingdata_validation\\2025_06_09_11_08_24.mp4",
+      "csv_path": "validation\\testingdata_validation\\2025_06_09_11_08_24.csv",
+      "exercise": "deadlift",
+      "ground_truth_reps": 8,
+      "predicted_reps": 8,
+      "rep_difference": 0,
+      "accuracy": 100.0,
+      "ground_truth_state_distribution": {
+        "unlabelled": 206,
+        "going_down": 145,
+        "rest_down": 16,
+        "going_up": 54,
+        "rest_up": 172
+      },
+      "ground_truth_rep_frames": [
+        [
+          154,
+          182
+        ],
+        [
+          231,
+          264
+        ],
+        [
+          287,
+          315
+        ],
+        [
+          335,
+          361
+        ],
+        [
+          381,
+          408
+        ],
+        [
+          425,
+          453
+        ],
+        [
+          468,
+          490
+        ],
+        [
+          505,
+          528
+        ]
+      ]
+    },
+    {
+      "video_path": "validation\\testingdata_validation\\2025_06_09_11_10_06.mp4",
+      "csv_path": "validation\\testingdata_validation\\2025_06_09_11_10_06.csv",
+      "exercise": "deadlift",
+      "ground_truth_reps": 8,
+      "predicted_reps": 8,
+      "rep_difference": 0,
+      "accuracy": 100.0,
+      "ground_truth_state_distribution": {
+        "unlabelled": 244,
+        "going_down": 112,
+        "rest_down": 19,
+        "going_up": 72,
+        "rest_up": 67
+      },
+      "ground_truth_rep_frames": [
+        [
+          198,
+          222
+        ],
+        [
+          232,
+          259
+        ],
+        [
+          267,
+          294
+        ],
+        [
+          301,
+          327
+        ],
+        [
+          336,
+          363
+        ],
+        [
+          371,
+          394
+        ],
+        [
+          403,
+          428
+        ],
+        [
+          436,
+          460
+        ]
+      ]
+    },
+    {
+      "video_path": "validation\\testingdata_validation\\2025_06_09_11_10_08.mp4",
+      "csv_path": "validation\\testingdata_validation\\2025_06_09_11_10_08.csv",
+      "exercise": "deadlift",
+      "ground_truth_reps": 8,
+      "predicted_reps": 8,
+      "rep_difference": 0,
+      "accuracy": 100.0,
+      "ground_truth_state_distribution": {
+        "positioning": 34,
+        "going_down": 143,
+        "rest_down": 12,
+        "going_up": 68,
+        "rest_up": 107,
+        "unlabelled": 54
+      },
+      "ground_truth_rep_frames": [
+        [
+          34,
+          71
+        ],
+        [
+          84,
+          113
+        ],
+        [
+          127,
+          157
+        ],
+        [
+          176,
+          199
+        ],
+        [
+          214,
+          246
+        ],
+        [
+          259,
+          285
+        ],
+        [
+          301,
+          325
+        ],
+        [
+          338,
+          360
+        ]
+      ]
+    },
+    {
+      "video_path": "validation\\testingdata_validation\\2025_06_09_11_15_45.mp4",
+      "csv_path": "validation\\testingdata_validation\\2025_06_09_11_15_45.csv",
+      "exercise": "deadlift",
+      "ground_truth_reps": 8,
+      "predicted_reps": 8,
+      "rep_difference": 0,
+      "accuracy": 100.0,
+      "ground_truth_state_distribution": {
+        "unlabelled": 129,
+        "going_down": 88,
+        "rest_down": 16,
+        "going_up": 57,
+        "rest_up": 33
+      },
+      "ground_truth_rep_frames": [
+        [
+          88,
+          108
+        ],
+        [
+          112,
+          132
+        ],
+        [
+          137,
+          157
+        ],
+        [
+          162,
+          183
+        ],
+        [
+          187,
+          207
+        ],
+        [
+          210,
+          230
+        ],
+        [
+          234,
+          254
+        ],
+        [
+          258,
+          278
+        ]
+      ]
+    },
+    {
+      "video_path": "validation\\testingdata_validation\\2025_06_09_11_16_15.mp4",
+      "csv_path": "validation\\testingdata_validation\\2025_06_09_11_16_15.csv",
+      "exercise": "deadlift",
+      "ground_truth_reps": 9,
+      "predicted_reps": 9,
+      "rep_difference": 0,
+      "accuracy": 100.0,
+      "ground_truth_state_distribution": {
+        "unlabelled": 143,
+        "going_down": 98,
+        "rest_down": 17,
+        "going_up": 74,
+        "rest_up": 113
+      },
+      "ground_truth_rep_frames": [
+        [
+          83,
+          109
+        ],
+        [
+          177,
+          200
+        ],
+        [
+          208,
+          228
+        ],
+        [
+          233,
+          253
+        ],
+        [
+          259,
+          279
+        ],
+        [
+          284,
+          304
+        ],
+        [
+          309,
+          328
+        ],
+        [
+          334,
+          355
+        ],
+        [
+          360,
+          380
+        ]
+      ]
+    },
+    {
+      "video_path": "validation\\testingdata_validation\\2025_06_09_11_19_51.mp4",
+      "csv_path": "validation\\testingdata_validation\\2025_06_09_11_19_51.csv",
+      "exercise": "deadlift",
+      "ground_truth_reps": 8,
+      "predicted_reps": 9,
+      "rep_difference": 1,
+      "accuracy": 87.5,
+      "ground_truth_state_distribution": {
+        "unlabelled": 81,
+        "going_down": 110,
+        "rest_down": 26,
+        "going_up": 72,
+        "rest_up": 69
+      },
+      "ground_truth_rep_frames": [
+        [
+          43,
+          70
+        ],
+        [
+          80,
+          105
+        ],
+        [
+          115,
+          139
+        ],
+        [
+          148,
+          171
+        ],
+        [
+          180,
+          203
+        ],
+        [
+          210,
+          233
+        ],
+        [
+          241,
+          262
+        ],
+        [
+          272,
+          295
+        ]
+      ]
+    },
+    {
+      "video_path": "validation\\testingdata_validation\\25_01_11_11_24_18_stream0.mp4",
+      "csv_path": "validation\\testingdata_validation\\25_01_11_11_24_18_stream0.csv",
+      "exercise": "deadlift",
+      "ground_truth_reps": 9,
+      "predicted_reps": 9,
+      "rep_difference": 0,
+      "accuracy": 100.0,
+      "ground_truth_state_distribution": {
+        "positioning": 48,
+        "going_up": 295,
+        "rest_up": 160,
+        "going_down": 388,
+        "rest_down": 29,
+        "unlabelled": 6
+      },
+      "ground_truth_rep_frames": [
+        [
+          107,
+          188
+        ],
+        [
+          211,
+          284
+        ],
+        [
+          304,
+          374
+        ],
+        [
+          390,
+          461
+        ],
+        [
+          473,
+          541
+        ],
+        [
+          554,
+          622
+        ],
+        [
+          634,
+          703
+        ],
+        [
+          714,
+          780
+        ],
+        [
+          793,
+          857
+        ]
+      ]
+    },
+    {
+      "video_path": "validation\\testingdata_validation\\25_01_11_11_57_10_stream0.mp4",
+      "csv_path": "validation\\testingdata_validation\\25_01_11_11_57_10_stream0.csv",
+      "exercise": "deadlift",
+      "ground_truth_reps": 10,
+      "predicted_reps": 12,
+      "rep_difference": 2,
+      "accuracy": 80.0,
+      "ground_truth_state_distribution": {
+        "positioning": 46,
+        "going_up": 167,
+        "rest_up": 236,
+        "going_down": 188,
+        "rest_down": 29,
+        "unlabelled": 153
+      },
+      "ground_truth_rep_frames": [
+        [
+          82,
+          122
+        ],
+        [
+          146,
+          180
+        ],
+        [
+          201,
+          236
+        ],
+        [
+          256,
+          288
+        ],
+        [
+          311,
+          343
+        ],
+        [
+          367,
+          400
+        ],
+        [
+          421,
+          450
+        ],
+        [
+          472,
+          504
+        ],
+        [
+          526,
+          559
+        ],
+        [
+          581,
+          613
+        ]
+      ]
+    },
+    {
+      "video_path": "validation\\testingdata_validation\\25_01_18_10_21_02_stream0.mp4",
+      "csv_path": "validation\\testingdata_validation\\25_01_18_10_21_02_stream0.csv",
+      "exercise": "deadlift",
+      "ground_truth_reps": 8,
+      "predicted_reps": 10,
+      "rep_difference": 2,
+      "accuracy": 75.0,
+      "ground_truth_state_distribution": {
+        "unlabelled": 189,
+        "positioning": 105,
+        "going_up": 127,
+        "rest_up": 134,
+        "going_down": 179,
+        "rest_down": 59
+      },
+      "ground_truth_rep_frames": [
+        [
+          237,
+          280
+        ],
+        [
+          290,
+          332
+        ],
+        [
+          345,
+          384
+        ],
+        [
+          399,
+          435
+        ],
+        [
+          450,
+          489
+        ],
+        [
+          505,
+          546
+        ],
+        [
+          566,
+          609
+        ],
+        [
+          625,
+          667
+        ]
+      ]
+    },
+    {
+      "video_path": "validation\\testingdata_validation\\DL114.mov",
+      "csv_path": "validation\\testingdata_validation\\DL114.csv",
+      "exercise": "deadlift",
+      "ground_truth_reps": 4,
+      "predicted_reps": 5,
+      "rep_difference": 1,
+      "accuracy": 75.0,
+      "ground_truth_state_distribution": {
+        "unlabelled": 300,
+        "going_down": 114,
+        "rest_down": 19,
+        "going_up": 94,
+        "rest_up": 158
+      },
+      "ground_truth_rep_frames": [
+        [
+          153,
+          201
+        ],
+        [
+          221,
+          280
+        ],
+        [
+          366,
+          427
+        ],
+        [
+          460,
+          519
+        ]
+      ]
+    },
+    {
+      "video_path": "validation\\testingdata_validation\\DL117.mov",
+      "csv_path": "validation\\testingdata_validation\\DL117.csv",
+      "exercise": "deadlift",
+      "ground_truth_reps": 4,
+      "predicted_reps": 6,
+      "rep_difference": 2,
+      "accuracy": 50.0,
+      "ground_truth_state_distribution": {
+        "unlabelled": 276,
+        "going_down": 104,
+        "rest_down": 13,
+        "going_up": 88,
+        "rest_up": 60
+      },
+      "ground_truth_rep_frames": [
+        [
+          132,
+          182
+        ],
+        [
+          196,
+          245
+        ],
+        [
+          259,
+          308
+        ],
+        [
+          324,
+          381
+        ]
+      ]
+    },
+    {
+      "video_path": "validation\\testingdata_validation\\DL15.mov",
+      "csv_path": "validation\\testingdata_validation\\DL15.csv",
+      "exercise": "deadlift",
+      "ground_truth_reps": 4,
+      "predicted_reps": 6,
+      "rep_difference": 2,
+      "accuracy": 50.0,
+      "ground_truth_state_distribution": {
+        "unlabelled": 335,
+        "going_down": 61,
+        "rest_down": 11,
+        "going_up": 55,
+        "rest_up": 27
+      },
+      "ground_truth_rep_frames": [
+        [
+          260,
+          292
+        ],
+        [
+          298,
+          327
+        ],
+        [
+          331,
+          362
+        ],
+        [
+          367,
+          402
+        ]
+      ]
+    },
+    {
+      "video_path": "validation\\testingdata_validation\\DL19.mov",
+      "csv_path": "validation\\testingdata_validation\\DL19.csv",
+      "exercise": "deadlift",
+      "ground_truth_reps": 4,
+      "predicted_reps": 5,
+      "rep_difference": 1,
+      "accuracy": 75.0,
+      "ground_truth_state_distribution": {
+        "unlabelled": 180,
+        "going_down": 55,
+        "rest_down": 10,
+        "going_up": 49,
+        "rest_up": 28
+      },
+      "ground_truth_rep_frames": [
+        [
+          113,
+          139
+        ],
+        [
+          142,
+          171
+        ],
+        [
+          175,
+          203
+        ],
+        [
+          207,
+          238
+        ]
+      ]
+    },
+    {
+      "video_path": "validation\\testingdata_validation\\DL25.mov",
+      "csv_path": "validation\\testingdata_validation\\DL25.csv",
+      "exercise": "deadlift",
+      "ground_truth_reps": 4,
+      "predicted_reps": 6,
+      "rep_difference": 2,
+      "accuracy": 50.0,
+      "ground_truth_state_distribution": {
+        "unlabelled": 328,
+        "going_down": 82,
+        "rest_down": 17,
+        "going_up": 84,
+        "rest_up": 38
+      },
+      "ground_truth_rep_frames": [
+        [
+          211,
+          257
+        ],
+        [
+          265,
+          310
+        ],
+        [
+          320,
+          365
+        ],
+        [
+          374,
+          421
+        ]
+      ]
+    },
+    {
+      "video_path": "validation\\testingdata_validation\\DL31.mov",
+      "csv_path": "validation\\testingdata_validation\\DL31.csv",
+      "exercise": "deadlift",
+      "ground_truth_reps": 3,
+      "predicted_reps": 4,
+      "rep_difference": 1,
+      "accuracy": 66.67,
+      "ground_truth_state_distribution": {
+        "unlabelled": 313,
+        "going_down": 111,
+        "rest_down": 11,
+        "going_up": 62,
+        "rest_up": 56
+      },
+      "ground_truth_rep_frames": [
+        [
+          216,
+          276
+        ],
+        [
+          296,
+          361
+        ],
+        [
+          380,
+          439
+        ]
+      ]
+    },
+    {
+      "video_path": "validation\\testingdata_validation\\DL38.mov",
+      "csv_path": "validation\\testingdata_validation\\DL38.csv",
+      "exercise": "deadlift",
+      "ground_truth_reps": 4,
+      "predicted_reps": 4,
+      "rep_difference": 0,
+      "accuracy": 100.0,
+      "ground_truth_state_distribution": {
+        "unlabelled": 374,
+        "going_down": 150,
+        "rest_down": 13,
+        "going_up": 65,
+        "rest_up": 68
+      },
+      "ground_truth_rep_frames": [
+        [
+          238,
+          299
+        ],
+        [
+          311,
+          361
+        ],
+        [
+          373,
+          432
+        ],
+        [
+          454,
+          512
+        ]
+      ]
+    },
+    {
+      "video_path": "validation\\testingdata_validation\\DL80.mov",
+      "csv_path": "validation\\testingdata_validation\\DL80.csv",
+      "exercise": "deadlift",
+      "ground_truth_reps": 4,
+      "predicted_reps": 5,
+      "rep_difference": 1,
+      "accuracy": 75.0,
+      "ground_truth_state_distribution": {
+        "unlabelled": 398,
+        "going_down": 85,
+        "rest_down": 14,
+        "going_up": 67,
+        "rest_up": 106
+      },
+      "ground_truth_rep_frames": [
+        [
+          223,
+          267
+        ],
+        [
+          292,
+          332
+        ],
+        [
+          357,
+          396
+        ],
+        [
+          423,
+          466
+        ]
+      ]
+    },
+    {
+      "video_path": "validation\\testingdata_validation\\DL85.mov",
+      "csv_path": "validation\\testingdata_validation\\DL85.csv",
+      "exercise": "deadlift",
+      "ground_truth_reps": 4,
+      "predicted_reps": 4,
+      "rep_difference": 0,
+      "accuracy": 100.0,
+      "ground_truth_state_distribution": {
+        "unlabelled": 215,
+        "going_down": 121,
+        "rest_down": 13,
+        "going_up": 71,
+        "rest_up": 91
+      },
+      "ground_truth_rep_frames": [
+        [
+          134,
+          182
+        ],
+        [
+          198,
+          245
+        ],
+        [
+          267,
+          314
+        ],
+        [
+          336,
+          399
+        ]
+      ]
+    }
+  ]
+}

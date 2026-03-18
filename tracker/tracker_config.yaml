@@ -1,6 +1,6 @@
 state_dimension: 4
 time_step: 3
-model_type: "XYXY"
+model_type: "XYWH"
 use_reid: true
 use_adaptive_noise: true
 
