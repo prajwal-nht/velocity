@@ -4,23 +4,18 @@ velocity_config:
   method: "joint"  # Options: "joint" or "com" (center of mass)
   primary_joint: "LWrist"  # Joint to track for velocity (shoulder press uses wrist)
   axis: "y"  # Vertical movement
-  smoothing: "ema"  # Exponential moving average
+  smoothing: "none"  # Disabled - was killing displacement signal
   smoothing_alpha: 0.4  # Increased from 0.3 to better match GT sensor smoothing
-  bbox_scaling: "bone"    # Use skeletal bones (Neck to Hip) to establish the ruler
-  torso_ratio: 0.30       # Adult torso (Neck-to-Hip) is approx 30% of total height
-  user_height_cm: 180      # <--- CHANGE THIS for different athletes (e.g. 172 or 160)
-  use_rest_calibration: true
-  calibration_ignore_labels: [1] # Ignore 'Rest up' (arms up) for reference scaling
-  max_velocity_threshold: 2.5    # Physically impossible for human press (eliminates noise)
+  bbox_scaling: "median"   # Use median height to avoid tracking noise and arm inflation
 postprocessor:
   alpha: 0.9
   flat_thresh: 0.0005
   max_invalid_transitions: 2
   min_bbox_change: 5   # percent, use 0-100
-  min_duration_up: 6
-  min_duration_down: 6
+  min_duration_up: 3
+  min_duration_down: 3
   state_threshold: 4
-  min_displacement_cm: 20  # Specifically tuned for shoulder press ROM
+  min_displacement_cm: 15  # Lowered for testing - adjust based on actual ROM
   fix_labels: true 
   ignore_unlabeled: false
   pose_sequence: [ 2, 4 ]

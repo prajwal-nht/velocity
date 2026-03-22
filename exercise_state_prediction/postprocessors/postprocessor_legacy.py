@@ -41,8 +41,6 @@ class PostprocessorLegacy:
         self.velocity_axis = self.velocity_cfg.get("axis", "y")
         self.smoothing_method = self.velocity_cfg.get("smoothing", "ema")
         self.smoothing_alpha = self.velocity_cfg.get("smoothing_alpha", 0.3)
-        self.calibration_ignore_labels = self.velocity_cfg.get("calibration_ignore_labels", [])
-        self.use_rest_calibration = self.velocity_cfg.get("use_rest_calibration", True)
 
         self.label_descriptions: Dict[int, str] = {
                                                       int(k): v for k, v in
@@ -57,29 +55,9 @@ class PostprocessorLegacy:
             self.revert_label_descriptions["Unknown"],
         }
         self._seen_first_label = False
-        self.global_ref_h_pixels = 0.0
-        self.global_bone_h_pixels = 0.0
-        self.max_bone_h_seen = 0.0 # Track the 'tallest' the person has stood
-        self.last_img_height = 1080 # Default fallback
-        self.torso_ratio = self.velocity_cfg.get("torso_ratio", 0.30)
-        self.max_velocity_ms = self.velocity_cfg.get("max_velocity_threshold", 2.5) # m/s
-        
-        # Determine landmark indices for bone scaling
-        target_names = self.pose_cfg.get("target_landmarks_names", [])
-        self.neck_idx = target_names.index("Neck") if "Neck" in target_names else 1
-        self.r_hip_idx = target_names.index("RHip") if "RHip" in target_names else 8
-        self.l_hip_idx = target_names.index("LHip") if "LHip" in target_names else 11
-        
         self._initialize_state()
 
     def run(self, tag: int, fid: int, com: float, ts: float, bbox: List[float], landmarks: np.ndarray = None, img_height: int = 1) -> List[Rep]:
-        # Track last img_height for scalar fallbacks
-        if img_height > 1:
-            self.last_img_height = img_height
-            
-        # Normalize COM for consistency with joints
-        com_norm = com / max(self.last_img_height, 1)
-            
         with Profiler("PoseAnalysisPostprocess"):
             # ─── 0. Noise gate ──────────────────────────────────────────
             if not getattr(self, "_seen_first_label", False):
@@ -100,82 +78,16 @@ class PostprocessorLegacy:
                 # first real label observed: open the gate
                 self._seen_first_label = True
 
+            # ─── 1. Roll traces ─────────────────────────────────────────
             self.tag_memory_history.append(tag)
-            self.center_mass_memory.append(com_norm)
+            self.center_mass_memory.append(com)
             # Extract and store joint position
-            joint_pos = self._extract_joint_position(landmarks, self.last_img_height) if landmarks is not None else com_norm
+            joint_pos = self._extract_joint_position(landmarks, img_height) if landmarks is not None else com
             self.joint_position_memory.append(joint_pos)
             self.timestamp_memory.append(ts)
             self.frame_id_memory.append(fid)
-            self.debug_memory.append([tag, com_norm])
+            self.debug_memory.append([tag, com])
             self.bbox_memory.append(bbox)
-
-            # Update Global Scaling Reference Height
-            curr_h = abs(bbox[3] - bbox[1])
-            is_rest = tag in self.rest_ids
-            is_ignored = tag in self.calibration_ignore_labels
-
-            # Bone-Based Calibration (Torso length)
-            bone_h = 0.0
-            is_vertical = False
-            if landmarks is not None:
-                # landmarks shape usually (17, 3) or (N, 3)
-                if len(landmarks) == 17:
-                    # COCO indices: 5 (LShoulder), 6 (RShoulder), 11 (LHip), 12 (RHip)
-                    neck_pos = (landmarks[5] + landmarks[6]) / 2
-                    mid_hip_pos = (landmarks[11] + landmarks[12]) / 2
-                elif len(landmarks) > max(self.neck_idx, self.r_hip_idx, self.l_hip_idx):
-                    neck_pos = landmarks[self.neck_idx]
-                    mid_hip_pos = (landmarks[self.r_hip_idx] + landmarks[self.l_hip_idx]) / 2
-                else: neck_pos = None
-
-                if neck_pos is not None:
-                    # Verticality Check: Ensure person isn't leaning (X-offset should be small compared to Y-offset)
-                    dx = abs(neck_pos[0] - mid_hip_pos[0])
-                    dy = abs(neck_pos[1] - mid_hip_pos[1])
-                    # If leaning > 25 degrees, dx/dy will be > 0.46
-                    is_vertical = dx < (0.35 * dy) if dy > 0 else False
-                    
-                    # Euclidean dist in pixels
-                    bone_h = np.sqrt(dx**2 + dy**2)
-
-            if curr_h > 0:
-                can_update = not self.use_rest_calibration or (is_rest and not is_ignored)
-                
-                if can_update:
-                    scaling_metric = self.velocity_cfg.get("bbox_scaling", "max")
-                    alpha_calib = 0.05 if is_rest else 0.01
-
-                    # Update BBox Reference (in Pixels)
-                    if scaling_metric == "max":
-                        self.global_ref_h_pixels = max(self.global_ref_h_pixels, curr_h)
-                    elif self.global_ref_h_pixels == 0:
-                        self.global_ref_h_pixels = curr_h
-                    else:
-                        self.global_ref_h_pixels = (1 - alpha_calib) * self.global_ref_h_pixels + alpha_calib * curr_h
-                    
-                    # Smart Bone Calibration:
-                    # Ignore bone_h if it's physically impossible (e.g. > 50% of image height)
-                    # or if it's a massive jump from the current average (noise filter)
-                    is_sane = bone_h > 10 and bone_h < (0.6 * self.last_img_height)
-                    if is_sane and self.global_bone_h_pixels > 0:
-                         # If it's 30% bigger than current avg, it's likely noise
-                         if bone_h > (1.3 * self.global_bone_h_pixels): is_sane = False
-
-                    if is_vertical and is_sane:
-                        # Update maximum known torso height with sanity
-                        if self.max_bone_h_seen == 0:
-                             self.max_bone_h_seen = bone_h
-                        else:
-                             # Slow adoption of a new 'Max' to avoid spikes
-                             self.max_bone_h_seen = max(self.max_bone_h_seen, (0.95 * self.max_bone_h_seen + 0.05 * bone_h))
-                        
-                        # Only update the 'Active Ruler' (EMA) if we are near our max height
-                        if bone_h > (0.85 * self.max_bone_h_seen):
-                            if self.global_bone_h_pixels == 0:
-                                self.global_bone_h_pixels = bone_h
-                            else:
-                                self.global_bone_h_pixels = (1 - alpha_calib) * self.global_bone_h_pixels + alpha_calib * bone_h
 
             if len(self.tag_memory_history) < self.state_threshold:
                 return self.reps
@@ -334,10 +246,6 @@ class PostprocessorLegacy:
                     start = i  # mark beginning
                 idx += 1
 
-                # --------------------------------------------------
-                # full sequence encountered – now extend 'i' forward
-                # through the whole block of seq[-1] (+ rests)
-                # --------------------------------------------------
                 if idx == len(seq):
                     end = i
                     j = i + 1
@@ -360,12 +268,10 @@ class PostprocessorLegacy:
                         # Validate duration AND physical displacement
                         if up_count >= min_up and down_count >= min_down:
                             if self._validate_min_displacement(start, end):
-                                rep_data = self._calc_rep_metrics(tags[start:end + 1], start, end)
-                                if rep_data is not None:
-                                    reps.append(rep_data)
-                                    self.logger.info(f'New rep: {reps[-1]}')
-                                else: # Insane velocity discard
-                                    pass
+                                reps.append(
+                                    self._calc_rep_metrics(tags[start:end + 1], start, end)
+                                )
+                                self.logger.info(f'New rep: {reps[-1]}')
                             else:
                                 self.logger.debug(
                                     f"Discarded candidate rep (start={start}, end={end}) due to low displacement"
@@ -402,52 +308,54 @@ class PostprocessorLegacy:
         if self.min_displacement_cm <= 0:
             return True
 
+        # Use the same logic as velocity for consistency
         if self.velocity_method == "joint" and len(self.joint_position_memory) > 0:
             seg = np.asarray(self.joint_position_memory[s:e + 1])
         else:
             seg = np.asarray(self.center_mass_memory[s:e + 1])
 
-        # Final Scalar Logic (Prefer Bone Scaling)
+        bbox_seg = self.bbox_memory[s:e + 1]
+        heights = np.array([abs(b[3] - b[1]) for b in bbox_seg])
         scaling_metric = self.velocity_cfg.get("bbox_scaling", "max")
         
-        if scaling_metric == "bone" and self.global_bone_h_pixels > 50:
-            # Distance_CM = Pixel_Delta * (Real_Torso_CM / Torso_Pixels)
-            scalar = (self.user_height_cm * self.torso_ratio) / self.global_bone_h_pixels
-        elif self.global_ref_h_pixels > 0:
-            scalar = (self.user_height_cm * self.last_img_height) / self.global_ref_h_pixels
+        if scaling_metric == "min":
+            ref_h_norm = np.min(heights)
+        elif scaling_metric == "median":
+            ref_h_norm = np.median(heights)
         else:
+            ref_h_norm = np.max(heights)
+
+        if ref_h_norm == 0 or len(seg) < 2:
             return False
 
+        scalar = self.user_height_cm / ref_h_norm
         total_range_cm = abs(np.max(seg) - np.min(seg)) * scalar
+        
+        self.logger.debug(
+            f"Displacement check: range_px={abs(np.max(seg) - np.min(seg)):.1f}, "
+            f"ref_h={ref_h_norm:.1f}, scalar={scalar:.4f}, "
+            f"range_cm={total_range_cm:.1f}, threshold={self.min_displacement_cm}"
+        )
+
         return total_range_cm >= self.min_displacement_cm
 
     def _calc_rep_metrics(self, rep_tags: np.ndarray, s: int, e: int) -> Dict[str, any]:
-        # Get processed metrics from velocity engine (which now returns durations too)
-        metrics = self._compute_rep_velocities(s, e)
-        
-        if metrics is None:
-            return None
-
-        # Build the frame/secs dicts for the table report
-        # We use the 'active' phase durations for synchronization
-        frames = {
-            "Going Up": metrics.get("ActiveFrames1", 0),
-            "Going Down": metrics.get("ActiveFrames2", 0)
-        }
-        secs = {
-            "Going Up": metrics.get("ActiveDuration1", 0.0),
-            "Going Down": metrics.get("ActiveDuration2", 0.0)
-        }
-        
-        # Map Phase names for backward compatibility in the logger
-        vels = {
-            "Phase 1": metrics.get("Phase 1", 0.0),
-            "Phase 2": metrics.get("Phase 2", 0.0)
-        }
-        
+        frames, secs = {}, {}
+        cur = rep_tags[0]
+        f0, t0 = self.frame_id_memory[s], self.timestamp_memory[s]
+        for j in range(1, len(rep_tags)):
+            if rep_tags[j] != cur:
+                lbl = self.label_descriptions[cur]
+                frames[lbl] = self.frame_id_memory[s + j] - f0
+                secs[lbl] = self.timestamp_memory[s + j] - t0
+                cur = rep_tags[j]
+                f0, t0 = self.frame_id_memory[s + j], self.timestamp_memory[s + j]
+        lbl = self.label_descriptions[cur]
+        frames[lbl] = self.frame_id_memory[e] - f0 + 1
+        secs[lbl] = self.timestamp_memory[e] - t0
         return {"frames": frames,
                 "times": secs,
-                "velocities": vels,
+                "velocities": self._compute_rep_velocities(s, e),
                 "start_idx": self.frame_id_memory[s],
                 "end_idx": self.frame_id_memory[e]}
 
@@ -525,7 +433,7 @@ class PostprocessorLegacy:
 
     def _compute_rep_velocities(self, s: int, e: int) -> Dict[str, float]:
         """
-        Computes velocities and active durations for a rep.
+        Computes velocities for a rep using VBT standards.
         Trims stationary frames from the start/end of phases for accuracy.
         """
         if self.user_height_cm <= 0:
@@ -534,75 +442,74 @@ class PostprocessorLegacy:
         # Select data
         seg = np.asarray(self.joint_position_memory[s:e + 1]) if (self.velocity_method == "joint" and len(self.joint_position_memory) > 0) else np.asarray(self.center_mass_memory[s:e + 1])
         t = np.asarray(self.timestamp_memory[s:e + 1])
+        bbox_seg = self.bbox_memory[s:e + 1]
         
-        # Final Scalar Logic (Prefer Bone Scaling)
+        # Scaling factor based on standing height
+        heights = np.array([abs(b[3] - b[1]) for b in bbox_seg])
         scaling_metric = self.velocity_cfg.get("bbox_scaling", "max")
-        # Ensure we have a high-quality ruler (>50px torso) before trusting velocities
-        if scaling_metric == "bone" and self.global_bone_h_pixels > 50:
-            # scalar = Real_Torso_CM / Torso_Pixels
-            scalar = (self.user_height_cm * self.torso_ratio) / self.global_bone_h_pixels
-        elif self.global_ref_h_pixels > 0:
-            scalar = (self.user_height_cm * self.last_img_height) / self.global_ref_h_pixels
-        else:
-            return {"Phase 1": 0.0, "Phase 2": 0.0}
         
-        # Find peak
+        if scaling_metric == "min":
+            ref_h_norm = np.min(heights)
+        elif scaling_metric == "median":
+            ref_h_norm = np.median(heights)
+        else:
+            ref_h_norm = np.max(heights)
+        
+        if ref_h_norm == 0 or len(seg) < 5:
+            return {"Phase 1": 0.0, "Phase 2": 0.0}
+
+        scalar = self.user_height_cm / ref_h_norm
+        
+        # Find peak (bottom for RDL, top for Press)
         peak_idx = np.argmax(seg) if self.pose_sequence == [4, 2] else np.argmin(seg)
 
-        def calc_active_metrics(data, times):
-            if len(data) < 2: return 0.0, 0, 0.0
+        def calc_active_velocity(data, times, is_phase_2=False):
+            if len(data) < 2: return 0.0
+            
+            # Use total displacement for cross-check
             total_disp_cm = abs(data[-1] - data[0]) * scalar
-            duration = max(times[-1] - times[0], 0.001)
-            seg_fps = (len(times) - 1) / duration
-
-            # Windowing logic to find the "active" lift time
+            
+            # Find the active movement window (ignore slow start/end)
+            # This is key to matching VBT "Mean Velocity"
             window_size = 3
-            if len(data) < 5: 
-                v = (total_disp_cm / duration) / 100.0 if total_disp_cm > 1.0 else 0.0
-                return v, len(data), duration
-
-            kernel = np.ones(window_size) / window_size
-            smoothed_data = np.convolve(data, kernel, mode='same')
-            diffs = np.abs(np.diff(smoothed_data)) * scalar
-            vel_signal = diffs * seg_fps
+            if len(data) < window_size: return 0.0
             
-            peak_v = np.max(vel_signal) if len(vel_signal) > 0 else 0
-            threshold = max(2.5, 0.12 * peak_v) # Standard VBT noise floor
+            # Find the active movement window
+            diffs = np.abs(np.diff(data)) * scalar
+            fps = 1.0 / (times[1] - times[0]) if len(times) > 1 else 30
+            moving_mask = diffs * fps > 2.0 # More sensitive windowing
             
-            moving_mask = vel_signal > threshold
             active_indices = np.where(moving_mask)[0]
-            
             if len(active_indices) < 2:
-                if total_disp_cm > 3.0: return (total_disp_cm / duration) / 100.0, len(data), duration
-                return 0.0, len(data), duration
+                # If displacement is significant (>3cm) but we didn't find "moving" frames,
+                # use the full segment anyway.
+                if total_disp_cm > 3.0:
+                    dur = max(times[-1] - times[0], 0.05)
+                    return (total_disp_cm / dur) / 100.0
+                return 0.0
 
+            # Trim to the first significant movement
             start_i = active_indices[0]
             end_i = active_indices[-1] + 1
             
             active_dist = abs(data[end_i] - data[start_i]) * scalar
             active_dur = times[end_i] - times[start_i]
-            active_frames = end_i - start_i
             
-            vel = (active_dist / max(active_dur, 0.05)) / 100.0
-            return vel, active_frames, active_dur
+            if active_dur < 0.1: # Too short to be a phase
+                return (total_disp_cm / max(times[-1] - times[0], 1e-3)) / 100.0
+                
+            return (active_dist / active_dur) / 100.0
 
-        v1, f1, d1 = calc_active_metrics(seg[:peak_idx + 1], t[:peak_idx + 1])
-        v2, f2, d2 = calc_active_metrics(seg[peak_idx:], t[peak_idx:])
+        v1 = calc_active_velocity(seg[:peak_idx + 1], t[:peak_idx + 1])
+        
+        # Ensure Phase 2 has enough frames by including the peak frame
+        # If the segment ends too early, this might still be low, 
+        # but the increased cfg state_threshold will help prevent early termination.
+        v2 = calc_active_velocity(seg[peak_idx:], t[peak_idx:], is_phase_2=True)
 
-        # Sanity Check: If velocities are physically impossible for this lift (> 2.5 m/s), 
-        # it's likely tracking noise or bar-dropping. Discard.
-        if v1 > self.max_velocity_ms or v2 > (self.max_velocity_ms * 1.5): # Eccentric can be slightly faster
-             self.logger.warning(f"Discarding rep due to insane velocity: P1={v1:.2f}, P2={v2:.2f}")
-             return None
+        self.logger.info(f"Final Rep {self.rep_count}: Dist1={abs(seg[peak_idx]-seg[0])*scalar:.1f}cm, Dist2={abs(seg[-1]-seg[peak_idx])*scalar:.1f}cm | V1={v1:.2f}, V2={v2:.2f}")
 
-        # Log identifying parity
-        self.logger.info(f"Report Sync: P1={v1:.2f} ({f1} fr / {d1:.2f}s), P2={v2:.2f} ({f2} fr / {d2:.2f}s) | TorsoPx={self.global_bone_h_pixels:.1f}")
-
-        return {
-            "Phase 1": v1, "Phase 2": v2,
-            "ActiveFrames1": f1, "ActiveFrames2": f2,
-            "ActiveDuration1": d1, "ActiveDuration2": d2
-        }
+        return {"Phase 1": v1, "Phase 2": v2}
 
     def _smooth(self, arr: np.ndarray) -> np.ndarray:
         out = np.empty_like(arr)
@@ -613,7 +520,7 @@ class PostprocessorLegacy:
         return out
 
     def _extract_joint_position(self, landmarks: np.ndarray, img_height: int = 1) -> float:
-        """Extract specific joint position for velocity calculation."""
+        """Extract specific joint position for velocity calculation - returns RAW pixel coordinates."""
         if landmarks is None or len(landmarks) == 0:
             return 0.0
         
@@ -633,9 +540,9 @@ class PostprocessorLegacy:
         
         def get_pos(name):
             idx = joint_mapping.get(name)
-            if idx is not None and idx < len(landmarks) and landmarks[idx, 2] > 0.3: # Lower threshold for lockout reach
-                # Return normalized Y position
-                return float(landmarks[idx, 1]) / max(img_height, 1), float(landmarks[idx, 2])
+            if idx is not None and idx < len(landmarks) and landmarks[idx, 2] > 0.5:
+                # Return RAW Y position in pixels (not normalized)
+                return float(landmarks[idx, 1]), float(landmarks[idx, 2])
             return None, 0.0
 
         # Try primary joint
@@ -651,11 +558,7 @@ class PostprocessorLegacy:
 
         # If we found a valid joint pos (either primary or fallback)
         if joint_pos is not None:
-            # Apply smoothing if enabled
-            if self.smoothing_method == "ema" and len(self.joint_position_memory) > 0:
-                prev_pos = self.joint_position_memory[-1]
-                smoothed_pos = self.smoothing_alpha * joint_pos + (1 - self.smoothing_alpha) * prev_pos
-                return smoothed_pos
+            # NO SMOOTHING - we need raw displacement for validation
             return joint_pos
         else:
             # Log why joint extraction failed
