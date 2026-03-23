@@ -1,23 +1,22 @@
 use_gpu: false
 memory_window_size: 16
 velocity_config:
-  method: "joint"  # Options: "joint" or "com" (center of mass)
-  primary_joint: "LWrist"  # Joint to track for velocity (shoulder press uses wrist)
-  axis: "y"  # Vertical movement
-  smoothing: "ema"  # Mild EMA reduces peak noise without killing displacement
-  smoothing_alpha: 0.25  # 0.25 = mild filtering, preserves signal
-  bbox_scaling: "median"   # Use median height to avoid tracking noise and arm inflation
+  method: "joint"  
+  primary_joint: "LWrist"  
+  axis: "y"  
+  smoothing: "ema"  
+  smoothing_alpha: 0.25  
+  bbox_scaling: "median"   
   user_height_cm: 185
   use_rest_calibration: true
 postprocessor:
   alpha: 0.9
   flat_thresh: 0.0005
-  max_invalid_transitions: 2
   min_bbox_change: 5   # percent, use 0-100
   min_duration_up: 3
   min_duration_down: 3
-  state_threshold: 4
-  min_displacement_cm: 15  # Lowered for testing - adjust based on actual ROM
+  state_threshold: 2
+  min_displacement_cm: 15  
   fix_labels: true 
   ignore_unlabeled: false
   pose_sequence: [ 2, 4 ]
