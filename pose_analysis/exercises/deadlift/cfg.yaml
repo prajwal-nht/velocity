@@ -5,10 +5,9 @@ velocity_config:
   primary_joint: "LWrist"  # Joint to track for velocity (deadlift/RDL tracks bar path via wrist)
   axis: "y"  # Vertical movement
   smoothing: "ema"  # Exponential moving average
-  smoothing_alpha: 0.3  # Smoothing factor (0-1, lower = more smoothing)
-  bbox_scaling: "bone"
-  torso_ratio: 0.30
-  user_height_cm: 180
+  smoothing_alpha: 0.25  # 0.25 = high-accuracy smoothing
+  bbox_scaling: "median"  # Median is more stable than bone for deadlift ROM
+  user_height_cm: 185
   use_rest_calibration: true
 postprocessor:
   alpha: 0.9

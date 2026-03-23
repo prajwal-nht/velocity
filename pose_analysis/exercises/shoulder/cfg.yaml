@@ -4,9 +4,11 @@ velocity_config:
   method: "joint"  # Options: "joint" or "com" (center of mass)
   primary_joint: "LWrist"  # Joint to track for velocity (shoulder press uses wrist)
   axis: "y"  # Vertical movement
-  smoothing: "none"  # Disabled - was killing displacement signal
-  smoothing_alpha: 0.4  # Increased from 0.3 to better match GT sensor smoothing
+  smoothing: "ema"  # Mild EMA reduces peak noise without killing displacement
+  smoothing_alpha: 0.25  # 0.25 = mild filtering, preserves signal
   bbox_scaling: "median"   # Use median height to avoid tracking noise and arm inflation
+  user_height_cm: 185
+  use_rest_calibration: true
 postprocessor:
   alpha: 0.9
   flat_thresh: 0.0005
