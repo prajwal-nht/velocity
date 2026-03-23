@@ -55,6 +55,8 @@ class PostprocessorLegacy:
             self.revert_label_descriptions["Unknown"],
         }
         self._seen_first_label = False
+        self.global_ref_h_pixels = 0.0 # Stable running height for scaling
+        self.last_img_height = 1080 # Default for safety
         self._initialize_state()
 
     def run(self, tag: int, fid: int, com: float, ts: float, bbox: List[float], landmarks: np.ndarray = None, img_height: int = 1) -> List[Rep]:
@@ -143,10 +145,14 @@ class PostprocessorLegacy:
         self.tag_memory_history: List[int] = []
         self.tag_memory = self.tag_memory_history  # compat alias
         self.center_mass_memory: List[float] = []
-        self.joint_position_memory: List[float] = []  # NEW: Store joint positions for velocity
+        self.joint_position_memory: List[float] = []  
         self.bbox_memory: List[float] = []
         self.timestamp_memory: List[float] = []
         self.frame_id_memory: List[int] = []
+
+        # Global scale state
+        self.global_ref_h_pixels = 0.0
+        self.last_img_height = 1080
 
         # FSM counters
         self.sequence_index = 0
@@ -318,22 +324,31 @@ class PostprocessorLegacy:
         heights = np.array([abs(b[3] - b[1]) for b in bbox_seg])
         scaling_metric = self.velocity_cfg.get("bbox_scaling", "max")
         
-        if scaling_metric == "min":
-            ref_h_norm = np.min(heights)
-        elif scaling_metric == "median":
-            ref_h_norm = np.median(heights)
-        else:
-            ref_h_norm = np.max(heights)
+        # Update Global Scaling Reference Height (EMA)
+        curr_h = abs(bbox_seg[-1][3] - bbox_seg[-1][1])
+        if curr_h > 0:
+            if self.global_ref_h_pixels == 0:
+                self.global_ref_h_pixels = curr_h
+            else:
+                alpha_calib = 0.05
+                self.global_ref_h_pixels = (1 - alpha_calib) * self.global_ref_h_pixels + alpha_calib * curr_h
 
-        if ref_h_norm == 0 or len(seg) < 2:
-            return False
+        # Standard Scaling Logic (Global-Safe)
+        ref_h = self.global_ref_h_pixels
+        if ref_h <= 0: return False
 
-        scalar = self.user_height_cm / ref_h_norm
-        total_range_cm = abs(np.max(seg) - np.min(seg)) * scalar
+        scalar = self.user_height_cm / ref_h
+        range_px = abs(np.max(seg) - np.min(seg))
+        
+        # Unit Safeguard: Same as in velocity engine
+        if ref_h < 2.0 and range_px > 5.0:
+            scalar = scalar / 640.0 
+
+        total_range_cm = range_px * scalar
         
         self.logger.debug(
             f"Displacement check: range_px={abs(np.max(seg) - np.min(seg)):.1f}, "
-            f"ref_h={ref_h_norm:.1f}, scalar={scalar:.4f}, "
+            f"ref_h={ref_h:.1f}, scalar={scalar:.4f}, "
             f"range_cm={total_range_cm:.1f}, threshold={self.min_displacement_cm}"
         )
 
@@ -459,6 +474,13 @@ class PostprocessorLegacy:
             return {"Phase 1": 0.0, "Phase 2": 0.0}
 
         scalar = self.user_height_cm / ref_h_norm
+
+        # Unit Logic: If ref_h is normalized (0-1) but movement is in pixels (e.g. 100px)
+        # the scalar is inflated by the image resolution. 
+        if ref_h_norm < 2.0 and np.max(seg) > 5.0:
+            # Assume a standard 640px normalization baseline for YOLO/MediaPipe
+            # if we see this unit mismatch.
+            scalar = scalar / 640.0 
         
         # Find peak (bottom for RDL, top for Press)
         peak_idx = np.argmax(seg) if self.pose_sequence == [4, 2] else np.argmin(seg)
