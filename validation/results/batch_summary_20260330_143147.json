@@ -1,0 +1,968 @@
+{
+  "timestamp": "20260330_143147",
+  "folder": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation",
+  "exercise": "deadlift1",
+  "total_videos": 18,
+  "successful_tests": 18,
+  "failed_tests": 0,
+  "perfect_matches": 5,
+  "average_accuracy": 62.0061111111111,
+  "overall_accuracy": 90.14084507042254,
+  "total_ground_truth_reps": 142,
+  "total_predicted_reps": 128,
+  "results": [
+    {
+      "video_path": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation\\25_01_18_10_38_31_stream0.mp4",
+      "csv_path": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation\\25_01_18_10_38_31_stream0.csv",
+      "exercise": "deadlift1",
+      "ground_truth_reps": 9,
+      "predicted_reps": 14,
+      "rep_difference": 5,
+      "accuracy": 44.44,
+      "ground_truth_state_distribution": {
+        "positioning": 1,
+        "going_up": 256,
+        "rest_up": 391,
+        "going_down": 344,
+        "rest_down": 247,
+        "unlabelled": 82
+      },
+      "ground_truth_rep_frames": [
+        [
+          1,
+          88
+        ],
+        [
+          115,
+          215
+        ],
+        [
+          240,
+          340
+        ],
+        [
+          368,
+          476
+        ],
+        [
+          500,
+          597
+        ],
+        [
+          621,
+          719
+        ],
+        [
+          743,
+          841
+        ],
+        [
+          863,
+          965
+        ],
+        [
+          990,
+          1091
+        ],
+        [
+          1117,
+          1217
+        ]
+      ]
+    },
+    {
+      "video_path": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation\\25_01_18_10_48_22_stream0.mp4",
+      "csv_path": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation\\25_01_18_10_48_22_stream0.csv",
+      "exercise": "deadlift1",
+      "ground_truth_reps": 9,
+      "predicted_reps": 9,
+      "rep_difference": 0,
+      "accuracy": 100.0,
+      "ground_truth_state_distribution": {
+        "unlabelled": 105,
+        "positioning": 34,
+        "going_up": 232,
+        "rest_up": 187,
+        "going_down": 250,
+        "rest_down": 48,
+        "dropping_bar": 12
+      },
+      "ground_truth_rep_frames": [
+        [
+          84,
+          137
+        ],
+        [
+          142,
+          201
+        ],
+        [
+          204,
+          268
+        ],
+        [
+          271,
+          333
+        ],
+        [
+          338,
+          392
+        ],
+        [
+          398,
+          452
+        ],
+        [
+          456,
+          512
+        ],
+        [
+          522,
+          626
+        ],
+        [
+          636,
+          742
+        ]
+      ]
+    },
+    {
+      "video_path": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation\\25_01_18_10_50_13_stream0.mp4",
+      "csv_path": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation\\25_01_18_10_50_13_stream0.csv",
+      "exercise": "deadlift1",
+      "ground_truth_reps": 10,
+      "predicted_reps": 6,
+      "rep_difference": -4,
+      "accuracy": 60.0,
+      "ground_truth_state_distribution": {
+        "positioning": 24,
+        "going_up": 241,
+        "rest_up": 262,
+        "going_down": 275,
+        "rest_down": 52,
+        "unlabelled": 20
+      },
+      "ground_truth_rep_frames": [
+        [
+          24,
+          92
+        ],
+        [
+          96,
+          163
+        ],
+        [
+          166,
+          239
+        ],
+        [
+          245,
+          310
+        ],
+        [
+          314,
+          360
+        ],
+        [
+          363,
+          415
+        ],
+        [
+          418,
+          475
+        ],
+        [
+          480,
+          569
+        ],
+        [
+          573,
+          670
+        ],
+        [
+          672,
+          760
+        ],
+        [
+          764,
+          840
+        ]
+      ]
+    },
+    {
+      "video_path": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation\\25_01_18_10_51_05_stream0.mp4",
+      "csv_path": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation\\25_01_18_10_51_05_stream0.csv",
+      "exercise": "deadlift1",
+      "ground_truth_reps": 9,
+      "predicted_reps": 13,
+      "rep_difference": 4,
+      "accuracy": 55.56,
+      "ground_truth_state_distribution": {
+        "unlabelled": 183,
+        "positioning": 49,
+        "going_up": 213,
+        "rest_up": 210,
+        "going_down": 281,
+        "rest_down": 23,
+        "dropping_bar": 13
+      },
+      "ground_truth_rep_frames": [
+        [
+          180,
+          262
+        ],
+        [
+          267,
+          348
+        ],
+        [
+          353,
+          429
+        ],
+        [
+          433,
+          519
+        ],
+        [
+          521,
+          575
+        ],
+        [
+          576,
+          629
+        ],
+        [
+          631,
+          690
+        ],
+        [
+          692,
+          779
+        ],
+        [
+          780,
+          864
+        ]
+      ]
+    },
+    {
+      "video_path": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation\\25_01_18_10_52_18_stream0.mp4",
+      "csv_path": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation\\25_01_18_10_52_18_stream0.csv",
+      "exercise": "deadlift1",
+      "ground_truth_reps": 12,
+      "predicted_reps": 12,
+      "rep_difference": 0,
+      "accuracy": 100.0,
+      "ground_truth_state_distribution": {
+        "unlabelled": 125,
+        "positioning": 48,
+        "going_up": 283,
+        "rest_up": 299,
+        "going_down": 307,
+        "rest_down": 216
+      },
+      "ground_truth_rep_frames": [
+        [
+          114,
+          173
+        ],
+        [
+          201,
+          263
+        ],
+        [
+          291,
+          353
+        ],
+        [
+          379,
+          443
+        ],
+        [
+          467,
+          531
+        ],
+        [
+          551,
+          599
+        ],
+        [
+          602,
+          645
+        ],
+        [
+          648,
+          695
+        ],
+        [
+          720,
+          822
+        ],
+        [
+          832,
+          923
+        ],
+        [
+          940,
+          1025
+        ],
+        [
+          1039,
+          1123
+        ],
+        [
+          1136,
+          1214
+        ]
+      ]
+    },
+    {
+      "video_path": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation\\25_01_18_10_53_15_stream0.mp4",
+      "csv_path": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation\\25_01_18_10_53_15_stream0.csv",
+      "exercise": "deadlift1",
+      "ground_truth_reps": 9,
+      "predicted_reps": 14,
+      "rep_difference": 5,
+      "accuracy": 44.44,
+      "ground_truth_state_distribution": {
+        "positioning": 1,
+        "going_up": 219,
+        "rest_up": 277,
+        "going_down": 279,
+        "rest_down": 48,
+        "unlabelled": 81
+      },
+      "ground_truth_rep_frames": [
+        [
+          1,
+          70
+        ],
+        [
+          73,
+          145
+        ],
+        [
+          150,
+          233
+        ],
+        [
+          237,
+          309
+        ],
+        [
+          313,
+          367
+        ],
+        [
+          370,
+          430
+        ],
+        [
+          432,
+          513
+        ],
+        [
+          521,
+          614
+        ],
+        [
+          617,
+          714
+        ],
+        [
+          719,
+          813
+        ]
+      ]
+    },
+    {
+      "video_path": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation\\25_01_18_10_54_24_stream0.mp4",
+      "csv_path": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation\\25_01_18_10_54_24_stream0.csv",
+      "exercise": "deadlift1",
+      "ground_truth_reps": 16,
+      "predicted_reps": 4,
+      "rep_difference": -12,
+      "accuracy": 25.0,
+      "ground_truth_state_distribution": {
+        "unlabelled": 268,
+        "positioning": 115,
+        "going_up": 343,
+        "rest_up": 184,
+        "going_down": 354,
+        "rest_down": 36,
+        "dropping_bar": 13
+      },
+      "ground_truth_rep_frames": [
+        [
+          260,
+          322
+        ],
+        [
+          324,
+          373
+        ],
+        [
+          375,
+          432
+        ],
+        [
+          434,
+          496
+        ],
+        [
+          498,
+          556
+        ],
+        [
+          558,
+          646
+        ],
+        [
+          649,
+          683
+        ],
+        [
+          689,
+          778
+        ],
+        [
+          780,
+          817
+        ],
+        [
+          818,
+          896
+        ],
+        [
+          898,
+          932
+        ],
+        [
+          934,
+          997
+        ],
+        [
+          999,
+          1035
+        ],
+        [
+          1037,
+          1099
+        ],
+        [
+          1100,
+          1137
+        ]
+      ]
+    },
+    {
+      "video_path": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation\\25_01_18_10_55_24_stream0.mp4",
+      "csv_path": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation\\25_01_18_10_55_24_stream0.csv",
+      "exercise": "deadlift1",
+      "ground_truth_reps": 10,
+      "predicted_reps": 13,
+      "rep_difference": 3,
+      "accuracy": 70.0,
+      "ground_truth_state_distribution": {
+        "positioning": 27,
+        "going_up": 252,
+        "rest_up": 176,
+        "going_down": 269,
+        "rest_down": 101,
+        "unlabelled": 100
+      },
+      "ground_truth_rep_frames": [
+        [
+          27,
+          71
+        ],
+        [
+          73,
+          116
+        ],
+        [
+          117,
+          159
+        ],
+        [
+          161,
+          202
+        ],
+        [
+          204,
+          301
+        ],
+        [
+          322,
+          419
+        ],
+        [
+          452,
+          563
+        ],
+        [
+          578,
+          666
+        ],
+        [
+          681,
+          730
+        ],
+        [
+          732,
+          774
+        ],
+        [
+          776,
+          819
+        ]
+      ]
+    },
+    {
+      "video_path": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation\\25_01_18_10_56_15_stream0.mp4",
+      "csv_path": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation\\25_01_18_10_56_15_stream0.csv",
+      "exercise": "deadlift1",
+      "ground_truth_reps": 10,
+      "predicted_reps": 11,
+      "rep_difference": 1,
+      "accuracy": 90.0,
+      "ground_truth_state_distribution": {
+        "positioning": 20,
+        "going_up": 243,
+        "rest_up": 289,
+        "going_down": 261,
+        "rest_down": 37,
+        "unlabelled": 168
+      },
+      "ground_truth_rep_frames": [
+        [
+          20,
+          81
+        ],
+        [
+          85,
+          151
+        ],
+        [
+          154,
+          225
+        ],
+        [
+          229,
+          298
+        ],
+        [
+          301,
+          371
+        ],
+        [
+          374,
+          444
+        ],
+        [
+          447,
+          521
+        ],
+        [
+          524,
+          600
+        ],
+        [
+          601,
+          679
+        ],
+        [
+          683,
+          759
+        ],
+        [
+          763,
+          845
+        ]
+      ]
+    },
+    {
+      "video_path": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation\\25_01_18_10_59_05_stream0.mp4",
+      "csv_path": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation\\25_01_18_10_59_05_stream0.csv",
+      "exercise": "deadlift1",
+      "ground_truth_reps": 8,
+      "predicted_reps": 8,
+      "rep_difference": 0,
+      "accuracy": 100.0,
+      "ground_truth_state_distribution": {
+        "unlabelled": 67,
+        "going_down": 160,
+        "rest_down": 53,
+        "going_up": 143,
+        "rest_up": 94,
+        "dropping_bar": 11
+      },
+      "ground_truth_rep_frames": [
+        [
+          18,
+          55
+        ],
+        [
+          56,
+          95
+        ],
+        [
+          97,
+          131
+        ],
+        [
+          134,
+          213
+        ],
+        [
+          233,
+          320
+        ],
+        [
+          340,
+          377
+        ],
+        [
+          379,
+          422
+        ]
+      ]
+    },
+    {
+      "video_path": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation\\TRAPBARDEADLIFT2_PART1.mp4",
+      "csv_path": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation\\TRAPBARDEADLIFT2_PART1.csv",
+      "exercise": "deadlift1",
+      "ground_truth_reps": 5,
+      "predicted_reps": 4,
+      "rep_difference": -1,
+      "accuracy": 80.0,
+      "ground_truth_state_distribution": {
+        "unlabelled": 92,
+        "going_up": 116,
+        "rest_up": 60,
+        "going_down": 100,
+        "rest_down": 30
+      },
+      "ground_truth_rep_frames": [
+        [
+          64,
+          119
+        ],
+        [
+          124,
+          172
+        ],
+        [
+          174,
+          220
+        ],
+        [
+          222,
+          264
+        ],
+        [
+          267,
+          310
+        ],
+        [
+          314,
+          356
+        ]
+      ]
+    },
+    {
+      "video_path": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation\\TRAPBARDEADLIFT2_PART2.mp4",
+      "csv_path": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation\\TRAPBARDEADLIFT2_PART2.csv",
+      "exercise": "deadlift1",
+      "ground_truth_reps": 5,
+      "predicted_reps": 4,
+      "rep_difference": -1,
+      "accuracy": 80.0,
+      "ground_truth_state_distribution": {
+        "unlabelled": 103,
+        "going_up": 84,
+        "rest_up": 118,
+        "going_down": 139,
+        "rest_down": 16
+      },
+      "ground_truth_rep_frames": [
+        [
+          90,
+          145
+        ],
+        [
+          147,
+          196
+        ],
+        [
+          199,
+          256
+        ],
+        [
+          258,
+          327
+        ],
+        [
+          328,
+          395
+        ],
+        [
+          397,
+          441
+        ]
+      ]
+    },
+    {
+      "video_path": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation\\TRAPBARDEADLIFT2_PART3.mp4",
+      "csv_path": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation\\TRAPBARDEADLIFT2_PART3.csv",
+      "exercise": "deadlift1",
+      "ground_truth_reps": 4,
+      "predicted_reps": 0,
+      "rep_difference": -4,
+      "accuracy": 0.0,
+      "ground_truth_state_distribution": {
+        "unlabelled": 134,
+        "going_up": 88,
+        "rest_up": 70,
+        "going_down": 90,
+        "rest_down": 26
+      },
+      "ground_truth_rep_frames": [
+        [
+          102,
+          159
+        ],
+        [
+          161,
+          207
+        ],
+        [
+          210,
+          257
+        ],
+        [
+          260,
+          307
+        ],
+        [
+          310,
+          361
+        ]
+      ]
+    },
+    {
+      "video_path": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation\\TRAPBARDEADLIFT2_PART4.mp4",
+      "csv_path": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation\\TRAPBARDEADLIFT2_PART4.csv",
+      "exercise": "deadlift1",
+      "ground_truth_reps": 6,
+      "predicted_reps": 6,
+      "rep_difference": 0,
+      "accuracy": 100.0,
+      "ground_truth_state_distribution": {
+        "unlabelled": 116,
+        "going_up": 101,
+        "rest_up": 172,
+        "going_down": 223,
+        "rest_down": 26
+      },
+      "ground_truth_rep_frames": [
+        [
+          102,
+          208
+        ],
+        [
+          212,
+          282
+        ],
+        [
+          284,
+          357
+        ],
+        [
+          359,
+          428
+        ],
+        [
+          431,
+          501
+        ],
+        [
+          504,
+          571
+        ],
+        [
+          576,
+          617
+        ]
+      ]
+    },
+    {
+      "video_path": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation\\TRAPBARDEADLIFT2_PART5.mp4",
+      "csv_path": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation\\TRAPBARDEADLIFT2_PART5.csv",
+      "exercise": "deadlift1",
+      "ground_truth_reps": 4,
+      "predicted_reps": 0,
+      "rep_difference": -4,
+      "accuracy": 0.0,
+      "ground_truth_state_distribution": {
+        "unlabelled": 242,
+        "going_up": 86,
+        "rest_up": 125,
+        "going_down": 75,
+        "rest_down": 30
+      },
+      "ground_truth_rep_frames": [
+        [
+          220,
+          303
+        ],
+        [
+          306,
+          358
+        ],
+        [
+          361,
+          412
+        ],
+        [
+          416,
+          465
+        ],
+        [
+          468,
+          519
+        ]
+      ]
+    },
+    {
+      "video_path": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation\\TRAPBARDEADLIFT2_PART6.mp4",
+      "csv_path": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation\\TRAPBARDEADLIFT2_PART6.csv",
+      "exercise": "deadlift1",
+      "ground_truth_reps": 6,
+      "predicted_reps": 4,
+      "rep_difference": -2,
+      "accuracy": 66.67,
+      "ground_truth_state_distribution": {
+        "unlabelled": 180,
+        "going_up": 97,
+        "rest_up": 161,
+        "going_down": 232,
+        "rest_down": 30
+      },
+      "ground_truth_rep_frames": [
+        [
+          166,
+          254
+        ],
+        [
+          257,
+          342
+        ],
+        [
+          346,
+          422
+        ],
+        [
+          426,
+          497
+        ],
+        [
+          500,
+          565
+        ],
+        [
+          568,
+          630
+        ],
+        [
+          634,
+          677
+        ]
+      ]
+    },
+    {
+      "video_path": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation\\TRAPBARDEADLIFT2_PART7.mp4",
+      "csv_path": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation\\TRAPBARDEADLIFT2_PART7.csv",
+      "exercise": "deadlift1",
+      "ground_truth_reps": 4,
+      "predicted_reps": 0,
+      "rep_difference": -4,
+      "accuracy": 0.0,
+      "ground_truth_state_distribution": {
+        "unlabelled": 166,
+        "going_up": 83,
+        "rest_up": 79,
+        "going_down": 74,
+        "rest_down": 28
+      },
+      "ground_truth_rep_frames": [
+        [
+          155,
+          207
+        ],
+        [
+          210,
+          257
+        ],
+        [
+          261,
+          309
+        ],
+        [
+          312,
+          356
+        ],
+        [
+          360,
+          405
+        ]
+      ]
+    },
+    {
+      "video_path": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation\\TRAPBARDEADLIFT2_PART8.mp4",
+      "csv_path": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation\\TRAPBARDEADLIFT2_PART8.csv",
+      "exercise": "deadlift1",
+      "ground_truth_reps": 6,
+      "predicted_reps": 6,
+      "rep_difference": 0,
+      "accuracy": 100.0,
+      "ground_truth_state_distribution": {
+        "unlabelled": 158,
+        "going_up": 102,
+        "rest_up": 182,
+        "going_down": 178,
+        "rest_down": 28
+      },
+      "ground_truth_rep_frames": [
+        [
+          146,
+          262
+        ],
+        [
+          264,
+          336
+        ],
+        [
+          339,
+          400
+        ],
+        [
+          404,
+          464
+        ],
+        [
+          467,
+          529
+        ],
+        [
+          532,
+          584
+        ],
+        [
+          587,
+          626
+        ]
+      ]
+    }
+  ]
+}

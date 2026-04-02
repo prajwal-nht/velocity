@@ -5,10 +5,12 @@ from typing import Dict, List, Tuple
 
 class GroundTruthParser:
     
-    def __init__(self, csv_path: str):
+    def __init__(self, csv_path: str, cycle: str = "up_first", sequence: list = None):
         self.csv_path = csv_path
         self.frames = []
         self.states = []
+        self.cycle = cycle  # "up_first" (push_press) or "down_first" (squat, deadlift) or "custom"
+        self.sequence = sequence  # Custom sequence like ['going_up', 'flip', 'catch'] for powerclean
         
     def load(self) -> None:
         """Load CSV file and parse frame states."""
@@ -19,21 +21,58 @@ class GroundTruthParser:
                 self.states.append(row['Tag'])
     
     def count_reps(self) -> int:
-      
         rep_count = 0
-        prev_state = None
         
+        # Custom sequence mode (e.g., powerclean: going_up -> flip -> catch)
+        if self.cycle == "custom" and self.sequence:
+            sequence_idx = 0
+            for state in self.states:
+                if state == self.sequence[sequence_idx]:
+                    sequence_idx += 1
+                    if sequence_idx == len(self.sequence):
+                        # Completed full sequence
+                        rep_count += 1
+                        sequence_idx = 0
+                elif state in ['rest_up', 'rest_down', 'unlabelled', 'positioning']:
+                    # Reset on rest states
+                    sequence_idx = 0
+            return rep_count
+        
+        # Standard up/down cycles
+        in_rep = False
+        seen_down = False
+        seen_up = False
+
         for state in self.states:
-            if state in ['unlabelled', 'positioning']:
-                continue
-        
-           
-            if prev_state == 'going_up' and state == 'going_down':
-                rep_count += 1
-            
-            if state in ['going_up', 'going_down']:
-                prev_state = state
-        
+            if self.cycle == "down_first":
+                # Deadlift/Squat: down -> up -> rest = 1 rep
+                if state == 'going_down':
+                    in_rep = True
+                    seen_down = True
+                    seen_up = False
+                elif state == 'going_up' and seen_down:
+                    seen_up = True
+                elif state in ['rest_up', 'rest_down', 'unlabelled'] and seen_down and seen_up:
+                    # Completed full rep
+                    rep_count += 1
+                    in_rep = False
+                    seen_down = False
+                    seen_up = False
+            else:
+                # Push press: up -> down -> rest = 1 rep
+                if state == 'going_up':
+                    in_rep = True
+                    seen_up = True
+                    seen_down = False
+                elif state == 'going_down' and seen_up:
+                    seen_down = True
+                elif state in ['rest_up', 'rest_down', 'unlabelled'] and seen_up and seen_down:
+                    # Completed full rep
+                    rep_count += 1
+                    in_rep = False
+                    seen_up = False
+                    seen_down = False
+
         return rep_count
     
     def get_state_distribution(self) -> Dict[str, int]:

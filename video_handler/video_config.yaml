@@ -3,13 +3,13 @@ use_camera: false
 camera_index: 0       # Only used if use_camera is true
 
 # If using a video file
-video_path: "d:/motivision/elp_oh3.mp4"
+video_path: "d:/motivision/elp_dl3.mp4" 
 
 # Global param of rotation
 rotation: 0
 
 # Whether to record the frames to an output file
-record_output: true
+record_output: false
 output_path: "output"
 
 # Desired FPS (the system tries to capture or skip frames to maintain this)

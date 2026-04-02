@@ -1,44 +1,45 @@
-use_gpu: false
+use_gpu: true
 memory_window_size: 16
 velocity_config:
-  method: "joint"  # Options: "joint" or "com" (center of mass)
-  primary_joint: "LWrist"  # Joint to track for velocity (deadlift/RDL tracks bar path via wrist)
-  axis: "y"  # Vertical movement
-  smoothing: "ema"  # Exponential moving average
-  smoothing_alpha: 0.25  # 0.25 = high-accuracy smoothing
-  bbox_scaling: "median"  # Median is more stable than bone for deadlift ROM
+  method: "joint"
+  primary_joint: "LWrist"
+  axis: "y"
+  smoothing: "ema"
+  smoothing_alpha: 0.4
+  bbox_scaling: "median"
   user_height_cm: 185
   use_rest_calibration: true
 postprocessor:
   alpha: 0.9
-  flat_thresh: 0.001
-  max_invalid_transitions: 5
-  min_bbox_change: 5   # percent, use 0-100
+  flat_thresh: 0.002
+  max_invalid_transitions: 2
+  min_bbox_change: 5
   min_duration_up: 3
   min_duration_down: 3
-  state_threshold: 4
-  min_displacement_cm: 30  # Filter out jitters and sways < 30cm
+  state_threshold: 3
+  min_displacement_cm: 15
   fix_labels: true
   ignore_unlabeled: false
-  pose_sequence: [ 4, 2 ] # Reverted to match production flow: Up -> Down
+  pose_sequence: [4, 2]   # Going Down -> Going Up
   label_descriptions:
     -1: "Unknown"
-    0: "Unlabeled"
-    1: "Rest up"
+    0: "Unlabelled"
+    1: "Rest Up"
     2: "Going Up"
-    3: "Rest down"
+    3: "Positioning"
     4: "Going Down"
-    5: "Special"
+    5: "Rest Down"
 model_output_idx: 8
 output_aggregator:
-  type: identity
+  type: mean
+  idxs_to_use: [8]
 feature_extractor:
   type: joint
-  norm_mode: local
-  local_average: true
+  norm_mode: ema
+  local_average: false
   ema_decay: 0.1
-  scale_conf_threshold: 0.9
-  scale_window: 10
+  scale_conf_threshold: 0.5
+  scale_window: 5
   window_weights_decay: 1.0
   min_scale: 40.0
   landmarks_mapping:

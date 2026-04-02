@@ -60,6 +60,7 @@ class FeatureExtractorJoint:
                 for scale_by in self._scale_by
             ]
         ).mean(axis=0)
+        
         if self._norm_mode == "local":
             scaled = centered.copy()
             if frame_conf >= self._scale_conf_threshold:
@@ -82,8 +83,21 @@ class FeatureExtractorJoint:
             else:
                 frame_scale = max(self._scales_window[-1], self._min_scale)
             scaled[:, :2] = scaled[:, :2] / frame_scale
+        elif self._norm_mode == "ema":
+            # EMA mode for online inference
+            scaled = centered.copy()
+            # Initialize EMA scale on first frame
+            if not hasattr(self, '_ema_scale'):
+                self._ema_scale = frame_scale if frame_scale > 0.0 else self._min_scale
+            # Update EMA only for frames with valid confidence
+            elif frame_conf >= self._scale_conf_threshold:
+                weight = self._ema_decay * frame_conf
+                weight = min(weight, 1.0)
+                self._ema_scale = (1.0 - weight) * self._ema_scale + weight * frame_scale
+            # Normalize by current EMA scale
+            scaled[:, :2] = scaled[:, :2] / max(self._ema_scale, self._min_scale)
         else:
-            raise NotImplementedError
+            raise NotImplementedError(f"norm_mode '{self._norm_mode}' not supported in extract_online")
 
         return scaled
 

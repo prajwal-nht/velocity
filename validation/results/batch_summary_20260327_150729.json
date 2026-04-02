@@ -1,0 +1,611 @@
+{
+  "timestamp": "20260327_150729",
+  "folder": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation",
+  "exercise": "pushpress",
+  "total_videos": 20,
+  "successful_tests": 20,
+  "failed_tests": 0,
+  "perfect_matches": 1,
+  "average_accuracy": 42.0005,
+  "overall_accuracy": 36.92307692307693,
+  "total_ground_truth_reps": 130,
+  "total_predicted_reps": 48,
+  "results": [
+    {
+      "video_path": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation\\2025_10_22_16_31_05.mp4",
+      "csv_path": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation\\2025_10_22_16_31_05.csv",
+      "exercise": "pushpress",
+      "ground_truth_reps": 3,
+      "predicted_reps": 4,
+      "rep_difference": 1,
+      "accuracy": 66.67,
+      "ground_truth_state_distribution": {
+        "unlabelled": 135,
+        "knee_bend": 29,
+        "going_up": 40,
+        "rest_up": 22,
+        "going_down": 51,
+        "rest_down": 28
+      },
+      "ground_truth_rep_frames": [
+        [
+          52,
+          85
+        ],
+        [
+          117,
+          160
+        ],
+        [
+          175,
+          212
+        ]
+      ]
+    },
+    {
+      "video_path": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation\\2025_10_22_16_31_36.mp4",
+      "csv_path": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation\\2025_10_22_16_31_36.csv",
+      "exercise": "pushpress",
+      "ground_truth_reps": 3,
+      "predicted_reps": 1,
+      "rep_difference": -2,
+      "accuracy": 33.33,
+      "ground_truth_state_distribution": {
+        "unlabelled": 114,
+        "knee_bend": 30,
+        "going_up": 30,
+        "rest_up": 8,
+        "going_down": 33,
+        "rest_down": 12
+      },
+      "ground_truth_rep_frames": [
+        [
+          44,
+          67
+        ],
+        [
+          81,
+          104
+        ],
+        [
+          118,
+          143
+        ]
+      ]
+    },
+    {
+      "video_path": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation\\2025_10_22_16_31_39.mp4",
+      "csv_path": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation\\2025_10_22_16_31_39.csv",
+      "exercise": "pushpress",
+      "ground_truth_reps": 3,
+      "predicted_reps": 3,
+      "rep_difference": 0,
+      "accuracy": 100.0,
+      "ground_truth_state_distribution": {
+        "unlabelled": 102,
+        "knee_bend": 29,
+        "going_up": 30,
+        "rest_up": 27,
+        "going_down": 42,
+        "rest_down": 20
+      },
+      "ground_truth_rep_frames": [
+        [
+          42,
+          73
+        ],
+        [
+          92,
+          127
+        ],
+        [
+          147,
+          180
+        ]
+      ]
+    },
+    {
+      "video_path": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation\\2025_10_22_16_32_09.mp4",
+      "csv_path": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation\\2025_10_22_16_32_09.csv",
+      "exercise": "pushpress",
+      "ground_truth_reps": 3,
+      "predicted_reps": 1,
+      "rep_difference": -2,
+      "accuracy": 33.33,
+      "ground_truth_state_distribution": {
+        "unlabelled": 75,
+        "knee_bend": 25,
+        "going_up": 43,
+        "rest_up": 10,
+        "going_down": 32,
+        "going_down_knee_bend": 10,
+        "rest_down": 1
+      },
+      "ground_truth_rep_frames": [
+        [
+          40,
+          148
+        ]
+      ]
+    },
+    {
+      "video_path": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation\\2025_10_22_16_32_39.mp4",
+      "csv_path": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation\\2025_10_22_16_32_39.csv",
+      "exercise": "pushpress",
+      "ground_truth_reps": 3,
+      "predicted_reps": 2,
+      "rep_difference": -1,
+      "accuracy": 66.67,
+      "ground_truth_state_distribution": {
+        "unlabelled": 93,
+        "knee_bend": 29,
+        "going_up": 34,
+        "rest_up": 16,
+        "going_down": 38,
+        "rest_down": 12
+      },
+      "ground_truth_rep_frames": [
+        [
+          53,
+          80
+        ],
+        [
+          93,
+          123
+        ],
+        [
+          137,
+          168
+        ]
+      ]
+    },
+    {
+      "video_path": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation\\2025_10_22_16_32_58.mp4",
+      "csv_path": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation\\2025_10_22_16_32_58.csv",
+      "exercise": "pushpress",
+      "ground_truth_reps": 3,
+      "predicted_reps": 2,
+      "rep_difference": -1,
+      "accuracy": 66.67,
+      "ground_truth_state_distribution": {
+        "unlabelled": 212,
+        "knee_bend": 35,
+        "going_up": 37,
+        "rest_up": 12,
+        "going_down": 31,
+        "going_down_knee_bend": 4,
+        "rest_down": 7
+      },
+      "ground_truth_rep_frames": [
+        [
+          85,
+          150
+        ],
+        [
+          166,
+          194
+        ]
+      ]
+    },
+    {
+      "video_path": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation\\2025_10_22_16_33_09.mp4",
+      "csv_path": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation\\2025_10_22_16_33_09.csv",
+      "exercise": "pushpress",
+      "ground_truth_reps": 3,
+      "predicted_reps": 1,
+      "rep_difference": -2,
+      "accuracy": 33.33,
+      "ground_truth_state_distribution": {
+        "unlabelled": 91,
+        "knee_bend": 37,
+        "going_up": 52,
+        "rest_up": 5,
+        "going_down": 35,
+        "rest_down": 5
+      },
+      "ground_truth_rep_frames": [
+        [
+          50,
+          76
+        ],
+        [
+          90,
+          116
+        ],
+        [
+          129,
+          169
+        ]
+      ]
+    },
+    {
+      "video_path": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation\\2025_10_22_16_33_33.mp4",
+      "csv_path": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation\\2025_10_22_16_33_33.csv",
+      "exercise": "pushpress",
+      "ground_truth_reps": 3,
+      "predicted_reps": 4,
+      "rep_difference": 1,
+      "accuracy": 66.67,
+      "ground_truth_state_distribution": {
+        "unlabelled": 198,
+        "knee_bend": 22,
+        "going_up": 37,
+        "rest_up": 35,
+        "going_down": 39,
+        "rest_down": 8
+      },
+      "ground_truth_rep_frames": [
+        [
+          139,
+          172
+        ],
+        [
+          183,
+          223
+        ],
+        [
+          233,
+          271
+        ]
+      ]
+    },
+    {
+      "video_path": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation\\2025_10_22_16_33_35.mp4",
+      "csv_path": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation\\2025_10_22_16_33_35.csv",
+      "exercise": "pushpress",
+      "ground_truth_reps": 3,
+      "predicted_reps": 2,
+      "rep_difference": -1,
+      "accuracy": 66.67,
+      "ground_truth_state_distribution": {
+        "unlabelled": 135,
+        "knee_bend": 28,
+        "going_up": 33,
+        "rest_up": 10,
+        "going_down": 33,
+        "rest_down": 10
+      },
+      "ground_truth_rep_frames": [
+        [
+          74,
+          101
+        ],
+        [
+          113,
+          138
+        ],
+        [
+          154,
+          178
+        ]
+      ]
+    },
+    {
+      "video_path": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation\\2025_10_22_16_34_08.mp4",
+      "csv_path": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation\\2025_10_22_16_34_08.csv",
+      "exercise": "pushpress",
+      "ground_truth_reps": 3,
+      "predicted_reps": 4,
+      "rep_difference": 1,
+      "accuracy": 66.67,
+      "ground_truth_state_distribution": {
+        "unlabelled": 57,
+        "knee_bend": 27,
+        "going_up": 34,
+        "rest_up": 34,
+        "going_down": 37,
+        "rest_down": 20
+      },
+      "ground_truth_rep_frames": [
+        [
+          43,
+          79
+        ],
+        [
+          100,
+          136
+        ],
+        [
+          151,
+          184
+        ]
+      ]
+    },
+    {
+      "video_path": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation\\25_01_17_18_31_56_stream0.mp4",
+      "csv_path": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation\\25_01_17_18_31_56_stream0.csv",
+      "exercise": "pushpress",
+      "ground_truth_reps": 10,
+      "predicted_reps": 5,
+      "rep_difference": -5,
+      "accuracy": 50.0,
+      "ground_truth_state_distribution": {
+        "unlabelled": 125,
+        "knee_bend": 46,
+        "going_up": 143,
+        "rest_up": 36,
+        "going_down": 249,
+        "going_down_knee_bend": 28,
+        "rest_down": 39
+      },
+      "ground_truth_rep_frames": [
+        [
+          101,
+          271
+        ],
+        [
+          284,
+          389
+        ],
+        [
+          410,
+          469
+        ],
+        [
+          485,
+          555
+        ],
+        [
+          567,
+          631
+        ]
+      ]
+    },
+    {
+      "video_path": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation\\25_01_17_18_32_24_stream0.mp4",
+      "csv_path": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation\\25_01_17_18_32_24_stream0.csv",
+      "exercise": "pushpress",
+      "ground_truth_reps": 10,
+      "predicted_reps": 4,
+      "rep_difference": -6,
+      "accuracy": 40.0,
+      "ground_truth_state_distribution": {
+        "unlabelled": 257,
+        "knee_bend": 56,
+        "going_up": 128,
+        "rest_up": 73,
+        "going_down": 173,
+        "going_down_knee_bend": 29,
+        "rest_down": 18
+      },
+      "ground_truth_rep_frames": [
+        [
+          103,
+          346
+        ],
+        [
+          362,
+          418
+        ],
+        [
+          429,
+          492
+        ],
+        [
+          508,
+          567
+        ]
+      ]
+    },
+    {
+      "video_path": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation\\25_01_17_18_32_55_stream0.mp4",
+      "csv_path": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation\\25_01_17_18_32_55_stream0.csv",
+      "exercise": "pushpress",
+      "ground_truth_reps": 10,
+      "predicted_reps": 3,
+      "rep_difference": -7,
+      "accuracy": 30.0,
+      "ground_truth_state_distribution": {
+        "unlabelled": 115,
+        "knee_bend": 59,
+        "going_up": 178,
+        "rest_up": 45,
+        "going_down": 268,
+        "going_down_knee_bend": 27,
+        "rest_down": 23
+      },
+      "ground_truth_rep_frames": [
+        [
+          71,
+          416
+        ],
+        [
+          430,
+          497
+        ],
+        [
+          512,
+          583
+        ],
+        [
+          596,
+          656
+        ]
+      ]
+    },
+    {
+      "video_path": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation\\25_01_17_18_33_26_stream0.mp4",
+      "csv_path": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation\\25_01_17_18_33_26_stream0.csv",
+      "exercise": "pushpress",
+      "ground_truth_reps": 10,
+      "predicted_reps": 3,
+      "rep_difference": -7,
+      "accuracy": 30.0,
+      "ground_truth_state_distribution": {
+        "unlabelled": 323,
+        "knee_bend": 39,
+        "going_up": 123,
+        "rest_up": 85,
+        "going_down": 157,
+        "going_down_knee_bend": 39,
+        "rest_down": 10
+      },
+      "ground_truth_rep_frames": [
+        [
+          142,
+          578
+        ]
+      ]
+    },
+    {
+      "video_path": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation\\25_01_17_18_33_57_stream0.mp4",
+      "csv_path": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation\\25_01_17_18_33_57_stream0.csv",
+      "exercise": "pushpress",
+      "ground_truth_reps": 10,
+      "predicted_reps": 1,
+      "rep_difference": -9,
+      "accuracy": 10.0,
+      "ground_truth_state_distribution": {
+        "unlabelled": 75,
+        "knee_bend": 47,
+        "going_up": 153,
+        "rest_up": 36,
+        "going_down": 164,
+        "going_down_knee_bend": 67,
+        "rest_down": 15
+      },
+      "ground_truth_rep_frames": [
+        [
+          23,
+          484
+        ]
+      ]
+    },
+    {
+      "video_path": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation\\25_01_17_18_34_22_stream0.mp4",
+      "csv_path": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation\\25_01_17_18_34_22_stream0.csv",
+      "exercise": "pushpress",
+      "ground_truth_reps": 10,
+      "predicted_reps": 1,
+      "rep_difference": -9,
+      "accuracy": 10.0,
+      "ground_truth_state_distribution": {
+        "unlabelled": 292,
+        "knee_bend": 22,
+        "going_up": 109,
+        "rest_up": 22,
+        "going_down": 104,
+        "going_down_knee_bend": 59,
+        "rest_down": 6
+      },
+      "ground_truth_rep_frames": [
+        [
+          65,
+          374
+        ]
+      ]
+    },
+    {
+      "video_path": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation\\25_01_17_18_34_45_stream0.mp4",
+      "csv_path": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation\\25_01_17_18_34_45_stream0.csv",
+      "exercise": "pushpress",
+      "ground_truth_reps": 10,
+      "predicted_reps": 1,
+      "rep_difference": -9,
+      "accuracy": 10.0,
+      "ground_truth_state_distribution": {
+        "unlabelled": 169,
+        "knee_bend": 67,
+        "going_up": 154,
+        "rest_up": 45,
+        "going_down": 195,
+        "going_down_knee_bend": 25,
+        "rest_down": 10
+      },
+      "ground_truth_rep_frames": [
+        [
+          81,
+          559
+        ]
+      ]
+    },
+    {
+      "video_path": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation\\25_01_17_18_35_12_stream0.mp4",
+      "csv_path": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation\\25_01_17_18_35_12_stream0.csv",
+      "exercise": "pushpress",
+      "ground_truth_reps": 10,
+      "predicted_reps": 3,
+      "rep_difference": -7,
+      "accuracy": 30.0,
+      "ground_truth_state_distribution": {
+        "unlabelled": 375,
+        "knee_bend": 42,
+        "going_up": 121,
+        "rest_up": 55,
+        "going_down": 139,
+        "going_down_knee_bend": 29,
+        "rest_down": 22
+      },
+      "ground_truth_rep_frames": [
+        [
+          180,
+          455
+        ],
+        [
+          477,
+          524
+        ],
+        [
+          536,
+          576
+        ]
+      ]
+    },
+    {
+      "video_path": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation\\25_01_17_18_35_44_stream0.mp4",
+      "csv_path": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation\\25_01_17_18_35_44_stream0.csv",
+      "exercise": "pushpress",
+      "ground_truth_reps": 10,
+      "predicted_reps": 2,
+      "rep_difference": -8,
+      "accuracy": 20.0,
+      "ground_truth_state_distribution": {
+        "unlabelled": 69,
+        "knee_bend": 61,
+        "going_up": 145,
+        "rest_up": 29,
+        "going_down": 205,
+        "rest_down": 21,
+        "going_down_knee_bend": 8
+      },
+      "ground_truth_rep_frames": [
+        [
+          21,
+          60
+        ],
+        [
+          66,
+          414
+        ],
+        [
+          431,
+          472
+        ]
+      ]
+    },
+    {
+      "video_path": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation\\25_01_17_18_36_08_stream0.mp4",
+      "csv_path": "D:\\motivision\\SmartPoseEdge_Motivision\\validation\\testingdata_validation\\25_01_17_18_36_08_stream0.csv",
+      "exercise": "pushpress",
+      "ground_truth_reps": 10,
+      "predicted_reps": 1,
+      "rep_difference": -9,
+      "accuracy": 10.0,
+      "ground_truth_state_distribution": {
+        "unlabelled": 1007,
+        "knee_bend": 23,
+        "going_up": 104,
+        "rest_up": 25,
+        "going_down": 119,
+        "going_down_knee_bend": 30,
+        "rest_down": 7
+      },
+      "ground_truth_rep_frames": [
+        [
+          128,
+          423
+        ]
+      ]
+    }
+  ]
+}

@@ -231,17 +231,8 @@ def test_pose_analysis_flow(model_type="squat", exercise_name: str = "squat" , s
         pbar.total = frame_count
         t0 = time.time()
         
-        # Use real video timestamps for accurate duration on VFR/HFR files (like iPad)
-        if not vh.use_camera:
-            v_ts = vh.cap.get(cv2.CAP_PROP_POS_MSEC) / 1000.0
-            # If POS_MSEC is 0 (first frame) or fails (returns 0 for all frames on some codecs)
-            # Use frame counting as a fallback, but preserve the 0.0 start.
-            if v_ts > 0:
-                timestamp = v_ts
-            else:
-                timestamp = (max(0, frame_count - 1) / video_fps)
-        else:
-            timestamp = t0
+        # Use video-relative timestamps for accurate velocity on files
+        timestamp = frame_count / video_fps if not vh.use_camera else t0
         # 1) Detector
         det_results = detector(frame)  # list of detection dicts, batch=1 => det_results[0]
         if not det_results:
@@ -375,8 +366,8 @@ def test_pose_analysis_flow(model_type="squat", exercise_name: str = "squat" , s
 
 if __name__ == "__main__":
     test_pose_analysis_flow(
-        model_type="shoulder",      # Exercise folder name
-        exercise_name="shoulder",   # Specific exercise variant
+        model_type="deadlift",         # Exercise folder name
+        exercise_name="deadlift", # Specific exercise variant
         save_output=True,           # Save annotated video
         show=False,                 # Set True to see live preview
         debug=True                  # Print detailed logs

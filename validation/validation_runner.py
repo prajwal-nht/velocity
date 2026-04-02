@@ -56,7 +56,7 @@ class ValidationRunner:
         self.logger.info(f"Validating {video_path} against {csv_path}")
         
         # Parse ground truth
-        gt_parser = GroundTruthParser(csv_path)
+        gt_parser = GroundTruthParser(csv_path, cycle=self.cycle_name)
         gt_parser.load()
         gt_rep_count = gt_parser.count_reps()
         gt_state_dist = gt_parser.get_state_distribution()
@@ -123,7 +123,7 @@ class ValidationRunner:
         
         self.vh.switch_source(video_path)
         
-        self.pose_model = PoseAnalysisModel(model_type=exercise_name, debug=self.debug)
+        self.pose_model = PoseAnalysisModel(model_type=exercise_name, user_height=180, debug=self.debug)
         
         # Setup video writer if saving videos
         out_writer = None

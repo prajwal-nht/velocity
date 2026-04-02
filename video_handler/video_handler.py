@@ -121,15 +121,6 @@ class VideoHandler:
             if self.out_writer:
                 self.out_writer.write(frame)
 
-            # Possibly enforce some timing to approximate 'required_fps'
-            # current_time = time.time()
-            # elapsed = current_time - self.last_frame_time
-            # expected_time = 1.0 / self.required_fps if self.use_camera else 1.0 / 30
-            # if elapsed < expected_time:
-            #     # Sleep or do nothing to maintain consistent FPS (optional)
-            #     time.sleep(expected_time - elapsed)
-            # self.last_frame_time = time.time()
-
             return frame
 
     def release(self):

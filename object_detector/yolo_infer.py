@@ -1,4 +1,32 @@
+import os
+import sys
+
+# MUST happen before onnxruntime or cv2 imports to fix DLL issues on Windows (Python 3.8+)
+DLL_PATHS = [
+    r"C:\Program Files\NVIDIA\CUDNN\v9.20\bin\12.9\x64",
+    r"C:\Program Files\NVIDIA GPU Computing Toolkit\CUDA\v12.6\bin",
+    r"D:\CUDA\v12.6\bin",
+]
+
+for path in DLL_PATHS:
+    if os.path.isdir(path):
+        try:
+            os.add_dll_directory(path)
+            # Also add to PATH as fallback for some internal loads
+            os.environ['PATH'] = path + os.pathsep + os.environ['PATH']
+        except (AttributeError, OSError):
+            pass
+
 import onnxruntime as ort
+
+# Add ORT capi path
+ort_capi_path = os.path.join(os.path.dirname(ort.__file__), "capi")
+if os.path.isdir(ort_capi_path):
+    try:
+        os.add_dll_directory(ort_capi_path)
+    except (AttributeError, OSError):
+        pass
+
 import numpy as np
 import torch
 import cv2

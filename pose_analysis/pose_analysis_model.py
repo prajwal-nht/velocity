@@ -130,7 +130,11 @@ class PoseAnalysisModel:
             model_result = self.session.run(None, input_feed=inputs_dict)[0]
             if self._model_output_idx is not None:
                 model_result = model_result[:, self._model_output_idx, :]
-            return int(np.argmax(model_result, axis=1)[0])
+            # handle varying output shapes: (B, C), (B, T, C), or (C,)
+            model_result = np.squeeze(model_result)
+            if model_result.ndim == 1:
+                return int(np.argmax(model_result))
+            return int(np.argmax(model_result, axis=-1).flat[0])
 
     # ------------------------------------------------------------------
     # FSM / POST-PROCESS
@@ -147,7 +151,7 @@ class PoseAnalysisModel:
                 self.debug_memory.append([tag, com])
             else:
                 self.debug_memory.append(
-                            [self._postprocessor.revert_label_descriptions["Unknown"], com]
+                            [-1, com]  # Unknown
                         )
 
     @property

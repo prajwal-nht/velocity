@@ -1,0 +1,85 @@
+use_gpu: false
+memory_window_size: 16
+window_size: 16
+
+model_output_idx: 8
+
+postprocessor:
+  alpha: 0.9
+  flat_thresh: 0.0005
+  max_invalid_transitions: 5
+  min_bbox_change: 5
+  min_duration_up: 3
+  min_duration_down: 3
+  state_threshold: 3
+  fix_labels: true
+  ignore_unlabeled: false
+  min_displacement_cm: 15.0
+  pose_sequence: [2, 3]   # going_up -> going_down (model doesn't reliably detect knee_bend in sequence)
+  label_descriptions:
+    -1: "Unknown"
+    0: "Unlabeled"
+    1: "Rest Up"
+    2: "Going Up"
+    3: "Going Down"
+    4: "Knee Bend"
+
+output_aggregator:
+  type: mean
+  idxs_to_use: [8]
+
+feature_extractor:
+  type: joint
+  norm_mode: ema
+  local_average: false
+  ema_decay: 0.1
+  scale_conf_threshold: 0.5
+  scale_window: 5
+  window_weights_decay: 1.0
+  min_scale: 40.0
+  landmarks_mapping:
+    Neck:
+      - LShoulder
+      - RShoulder
+  center_by:
+    - LHip
+    - RHip
+  scale_by:
+    - [LShoulder, RShoulder]
+  landmarks_names:
+    - "Nose"
+    - "LEye"
+    - "REye"
+    - "LEar"
+    - "REar"
+    - "LShoulder"
+    - "RShoulder"
+    - "LElbow"
+    - "RElbow"
+    - "LWrist"
+    - "RWrist"
+    - "LHip"
+    - "RHip"
+    - "LKnee"
+    - "RKnee"
+    - "LAnkle"
+    - "RAnkle"
+  target_landmarks_names:
+    - "Nose"
+    - "Neck"
+    - "RShoulder"
+    - "RElbow"
+    - "RWrist"
+    - "LShoulder"
+    - "LElbow"
+    - "LWrist"
+    - "RHip"
+    - "RKnee"
+    - "RAnkle"
+    - "LHip"
+    - "LKnee"
+    - "LAnkle"
+    - "REye"
+    - "LEye"
+    - "REar"
+    - "LEar"

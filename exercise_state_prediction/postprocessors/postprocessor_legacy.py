@@ -48,12 +48,14 @@ class PostprocessorLegacy:
                                                   } or {-1: "Unknown", 0: "Unlabeled", 1: "Rest up", 2: "Going Up",
                                                         3: "Rest down", 4: "Going Down", 5: "Special"}
         self.revert_label_descriptions = {v: k for k, v in self.label_descriptions.items()}
-        self.rest_ids = {
-            self.revert_label_descriptions["Rest up"],
-            self.revert_label_descriptions["Rest down"],
-            self.revert_label_descriptions["Unlabeled"],
-            self.revert_label_descriptions["Unknown"],
-        }
+        
+        # Derive rest_ids from pose_sequence: anything NOT in the sequence is a rest state
+        # Always include Unknown (-1) and Unlabeled (0) as rest
+        active_ids = set(self.pose_sequence)
+        self.rest_ids = {-1, 0}  # Unknown, Unlabeled
+        for label_id in self.label_descriptions.keys():
+            if label_id not in active_ids and label_id not in {-1, 0}:
+                self.rest_ids.add(label_id)
         self._seen_first_label = False
         self.global_ref_h_pixels = 0.0 # Stable running height for scaling
         self.last_img_height = 1080 # Default for safety
@@ -67,9 +69,13 @@ class PostprocessorLegacy:
         with Profiler("PoseAnalysisPostprocess"):
             # ─── 0. Noise gate ──────────────────────────────────────────
             if not getattr(self, "_seen_first_label", False):
-                if tag != self.pose_sequence[0]:
+                # Wake up if we see the first sequence label OR any non-rest label
+                is_valid_start = (tag == self.pose_sequence[0])
+                is_not_rest = (tag not in self.rest_ids)
+                
+                if not (is_valid_start or is_not_rest):
                     # record *consistent* dummy rows so tag & COM stay aligned
-                    self.tag_memory_history.append(self.revert_label_descriptions["Unknown"])
+                    self.tag_memory_history.append(-1)  # Unknown
                     self.center_mass_memory.append(com)
                     # Extract and store joint position
                     joint_pos = self._extract_joint_position(landmarks, img_height) if landmarks is not None else com
@@ -78,7 +84,7 @@ class PostprocessorLegacy:
                     self.frame_id_memory.append(fid)
                     self.bbox_memory.append(bbox)
                     self.debug_memory.append(
-                        [self.revert_label_descriptions["Unknown"], com]
+                        [-1, com]  # Unknown
                     )
                     return self.reps
                 # first real label observed: open the gate
@@ -227,10 +233,11 @@ class PostprocessorLegacy:
         `seq[-1]` **finishes** (optionally followed by Rest tags).
         """
         seq = self.pose_sequence
-        rest = {self.revert_label_descriptions["Rest up"],
-                self.revert_label_descriptions["Rest down"]}
+        # Use pre-computed rest_ids (derived from pose_sequence in __init__)
+        # instead of hardcoded "Rest up"/"Rest down" lookups
+        rest = set(self.rest_ids)
         if self._ignore_unlabeled:
-            rest.add(self.revert_label_descriptions["Unlabeled"])
+            rest.add(0)  # Unlabeled
 
         reps: List[Dict[str, any]] = []
         idx = 0  # next element of seq we expect
@@ -267,16 +274,18 @@ class PostprocessorLegacy:
 
                     if self._validate_min_bbox_change(start, end):
                         rep_slice = tags[start:end + 1]
-                        up = self.revert_label_descriptions["Going Up"]
-                        down = self.revert_label_descriptions["Going Down"]
-                        min_up = self.min_duration_up
-                        min_down = self.min_duration_down
-                        # Count contiguous frames for up/down (can be smarter if needed)
-                        up_count = np.sum(rep_slice == up)
-                        down_count = np.sum(rep_slice == down)
+                        # Use pose_sequence indices for duration validation
+                        phase1_id = self.pose_sequence[0]
+                        phase2_id = self.pose_sequence[-1]
+                        min_phase1 = self.min_duration_up if phase1_id == self.pose_sequence[0] else self.min_duration_down
+                        min_phase2 = self.min_duration_down if phase2_id == self.pose_sequence[-1] else self.min_duration_up
+                        
+                        # Count frames for each phase
+                        phase1_count = np.sum(rep_slice == phase1_id)
+                        phase2_count = np.sum(rep_slice == phase2_id)
                         
                         # Validate duration AND physical displacement
-                        if up_count >= min_up and down_count >= min_down:
+                        if phase1_count >= min_phase1 and phase2_count >= min_phase2:
                             if self._validate_min_displacement(start, end):
                                 reps.append(
                                     self._calc_rep_metrics(tags[start:end + 1], start, end)
@@ -289,7 +298,8 @@ class PostprocessorLegacy:
                         else:
                             self.logger.debug(
                                 f"Discarded candidate rep (start={start}, end={end}) due to durations: "
-                                f"up_count={up_count}, min_up={min_up}; down_count={down_count}, min_down={min_down}"
+                                f"phase1_count={phase1_count}, min_phase1={min_phase1}; "
+                                f"phase2_count={phase2_count}, min_phase2={min_phase2}"
                             )
 
                     # restart search AFTER the block we just consumed
@@ -413,8 +423,8 @@ class PostprocessorLegacy:
         if tags.size == 0 or track_data.size < 2:
             return tags
 
-        get = self.revert_label_descriptions
-        unl, unk = get["Unlabeled"], get["Unknown"]
+        # Use IDs directly instead of string lookups
+        unl, unk = 0, -1  # Unlabeled, Unknown
         start_label = self.pose_sequence[0]
 
         # Only start fixing after the first actual start label
@@ -425,10 +435,12 @@ class PostprocessorLegacy:
         # Smooth the tracking data for cleaner slope calculation
         diffs = np.diff(self._smooth(track_data))
         
-        # Direction depends on exercise: for RDL/Deadlift [4,2], Down (4) is increasing Y
-        # For Shoulder Press [2,4], Up (2) is decreasing Y
-        up, down = get["Going Up"], get["Going Down"]
-        rest_up, rest_down = get["Rest up"], get["Rest down"]
+        # Use pose_sequence indices instead of hardcoded names
+        phase1_id = self.pose_sequence[0]
+        phase2_id = self.pose_sequence[-1]
+        
+        # Get all rest IDs (anything not in pose_sequence)
+        rest_ids_list = list(self.rest_ids)
 
         fixed = tags.copy()
         for i in range(first_start_idx + 1, len(tags) - 1):
@@ -442,12 +454,15 @@ class PostprocessorLegacy:
                 if abs(slope) > self.flat_thresh:
                     # Logic depends on coordinate direction (Y increases downwards in OpenCV)
                     if slope > 0: # Moving Down
-                        fixed[i] = down
+                        fixed[i] = phase2_id
                     else: # Moving Up
-                        fixed[i] = up
+                        fixed[i] = phase1_id
                 else:
                     # Maintain state if stationary
-                    fixed[i] = fixed[i-1] if fixed[i-1] in (up, down, rest_up, rest_down) else rest_up
+                    if fixed[i-1] in (phase1_id, phase2_id) or fixed[i-1] in self.rest_ids:
+                        fixed[i] = fixed[i-1]
+                    else:
+                        fixed[i] = rest_ids_list[0] if rest_ids_list else unl
         return fixed
 
     def _compute_rep_velocities(self, s: int, e: int) -> Dict[str, float]:
