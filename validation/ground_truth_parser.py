@@ -9,7 +9,7 @@ class GroundTruthParser:
         self.csv_path = csv_path
         self.frames = []
         self.states = []
-        self.cycle = cycle  # "up_first" (push_press) or "down_first" (squat, deadlift) or "custom"
+        self.cycle = cycle  # "up_first" (push_press) or "down_first" (squat, deadlift) or "up_down" (deadlift1) or "custom"
         self.sequence = sequence  # Custom sequence like ['going_up', 'flip', 'catch'] for powerclean
         
     def load(self) -> None:
@@ -23,19 +23,28 @@ class GroundTruthParser:
     def count_reps(self) -> int:
         rep_count = 0
         
-        # Custom sequence mode (e.g., powerclean: going_up -> flip -> catch)
+        # Custom sequence mode (drives directly from config pose_sequence)
         if self.cycle == "custom" and self.sequence:
             sequence_idx = 0
             for state in self.states:
-                if state == self.sequence[sequence_idx]:
+                # Clean the state tag to match our normalized sequence names
+                state_clean = state.strip().lower()
+                
+                if state_clean == self.sequence[sequence_idx]:
                     sequence_idx += 1
                     if sequence_idx == len(self.sequence):
                         # Completed full sequence
                         rep_count += 1
                         sequence_idx = 0
-                elif state in ['rest_up', 'rest_down', 'unlabelled', 'positioning']:
-                    # Reset on rest states
-                    sequence_idx = 0
+                # Don't reset if we hit minor rest states not in sequence
+                # Only reset if we hit a state that belongs to a DIFFERENT part of the sequence we aren't at
+                elif any(state_clean == s for i, s in enumerate(self.sequence) if i != sequence_idx):
+                     # Reset if we hit a sequence state out of order
+                     # E.g., if we were at 'going_down' (idx 1) but hit 'going_up' (idx 0) again
+                     if state_clean == self.sequence[0]:
+                         sequence_idx = 1 # Start over with second state
+                     else:
+                         sequence_idx = 0
             return rep_count
         
         # Standard up/down cycles
@@ -44,7 +53,22 @@ class GroundTruthParser:
         seen_up = False
 
         for state in self.states:
-            if self.cycle == "down_first":
+            if self.cycle == "up_down":
+                # Deadlift1: going_up -> (maybe rest_up) -> going_down
+                if state == 'going_up':
+                    if seen_up and seen_down:
+                        rep_count += 1
+                        seen_down = False
+                    seen_up = True
+                elif state == 'going_down' and seen_up:
+                    seen_down = True
+                elif state in ['rest_down', 'unlabelled', 'positioning']:
+                    if seen_up and seen_down:
+                        rep_count += 1
+                    seen_up = False
+                    seen_down = False
+                # rest_up is intentionally ignored to allow transition from up to down
+            elif self.cycle == "down_first":
                 # Deadlift/Squat: down -> up -> rest = 1 rep
                 if state == 'going_down':
                     in_rep = True

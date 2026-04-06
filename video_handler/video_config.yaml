@@ -3,7 +3,7 @@ use_camera: false
 camera_index: 0       # Only used if use_camera is true
 
 # If using a video file
-video_path: "d:/motivision/elp_dl3.mp4" 
+video_path: "d:/motivision/25_01_18_10_38_31_stream0.mp4" 
 
 # Global param of rotation
 rotation: 0

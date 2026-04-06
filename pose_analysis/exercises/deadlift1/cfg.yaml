@@ -25,13 +25,13 @@ postprocessor:
   min_displacement_cm: 25
   fix_labels: true
   ignore_unlabeled: false
-  pose_sequence: [4, 2]   # Going Down -> Going Up
+  pose_sequence: [2, 4]   # Going Down -> Going Up
   label_descriptions:
     -1: "Unknown"
     0: "Unlabelled"
     1: "Rest Up"
     2: "Going Up"
-    3: "Dropping Bar"
+    3: "Positioning"
     4: "Going Down"
     5: "Rest Down"
 

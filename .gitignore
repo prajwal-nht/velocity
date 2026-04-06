@@ -24,3 +24,9 @@ checkpoints/
 # Data files
 *.csv
 *.pkl
+
+# Validation test data
+validation/testingdata_validation/
+validation/predictions/
+validation/output_videos/
+validation/results/
