@@ -217,4 +217,4 @@ if __name__ == "__main__":
     # Get the script's directory and construct path relative to it
     script_dir = Path(__file__).parent
     folder_path = script_dir / "testingdata_validation"
-    run_batch_validation(str(folder_path), exercise_name="deadlift1", save_videos=False, cycle_name="up_down")
+    run_batch_validation(str(folder_path), exercise_name="pushpress", save_videos=False, cycle_name="up_down")

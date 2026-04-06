@@ -27,24 +27,27 @@ class GroundTruthParser:
         if self.cycle == "custom" and self.sequence:
             sequence_idx = 0
             for state in self.states:
-                # Clean the state tag to match our normalized sequence names
                 state_clean = state.strip().lower()
                 
+                # 1. We found the next state in our sequence
                 if state_clean == self.sequence[sequence_idx]:
                     sequence_idx += 1
                     if sequence_idx == len(self.sequence):
-                        # Completed full sequence
                         rep_count += 1
                         sequence_idx = 0
-                # Don't reset if we hit minor rest states not in sequence
-                # Only reset if we hit a state that belongs to a DIFFERENT part of the sequence we aren't at
-                elif any(state_clean == s for i, s in enumerate(self.sequence) if i != sequence_idx):
-                     # Reset if we hit a sequence state out of order
-                     # E.g., if we were at 'going_down' (idx 1) but hit 'going_up' (idx 0) again
-                     if state_clean == self.sequence[0]:
-                         sequence_idx = 1 # Start over with second state
-                     else:
-                         sequence_idx = 0
+                
+                # 2. We are still in the state we just found (ignore repeats)
+                elif sequence_idx > 0 and state_clean == self.sequence[sequence_idx - 1]:
+                    continue
+                
+                # 3. We hit a state that belongs to a DIFFERENT part of the sequence (reset/restart)
+                elif any(state_clean == s for s in self.sequence):
+                    if state_clean == self.sequence[0]:
+                        sequence_idx = 1 # Restart at second step
+                    else:
+                        sequence_idx = 0 # Full reset
+                
+                # 4. Noise/Rest states that aren't in our sequence are ignored (continue)
             return rep_count
         
         # Standard up/down cycles

@@ -15,14 +15,15 @@ postprocessor:
   fix_labels: true
   ignore_unlabeled: false
   min_displacement_cm: 15.0
-  pose_sequence: [2, 3]   # going_up -> going_down (model doesn't reliably detect knee_bend in sequence)
+  pose_sequence: [2, 3]   # going_up -> going_down
   label_descriptions:
     -1: "Unknown"
-    0: "Unlabeled"
+    0: "Unlabelled"
     1: "Rest Up"
     2: "Going Up"
     3: "Going Down"
-    4: "Knee Bend"
+    4: "Going Down Knee Bend"
+    5: "Knee Bend"
 
 output_aggregator:
   type: mean
