@@ -1,0 +1,206 @@
+{
+  "timestamp": "20260409_111429",
+  "folder": "validation/testingdata_validation",
+  "exercise": "backsquat",
+  "total_videos": 19,
+  "successful_tests": 0,
+  "failed_tests": 19,
+  "perfect_matches": 0,
+  "average_rep_accuracy": 0,
+  "overall_rep_accuracy": 0,
+  "total_frames": 0,
+  "correct_frames": 0,
+  "overall_frame_accuracy": 0,
+  "results": [
+    {
+      "video_path": "validation\\testingdata_validation\\20240926_153000_A8_96_09_D9_3F_80_0 Part1.mp4",
+      "csv_path": "validation\\testingdata_validation\\20240926_153000_A8_96_09_D9_3F_80_0 Part1.csv",
+      "exercise": "backsquat",
+      "error": "[ONNXRuntimeError] : 2 : INVALID_ARGUMENT : Invalid rank for input: x Got: 5 Expected: 4 Please fix either the inputs/outputs or the model.",
+      "ground_truth_reps": 0,
+      "predicted_reps": 0,
+      "rep_difference": 0,
+      "accuracy": 0.0
+    },
+    {
+      "video_path": "validation\\testingdata_validation\\20240926_153000_A8_96_09_E1_F1_72_0 Part1.mp4",
+      "csv_path": "validation\\testingdata_validation\\20240926_153000_A8_96_09_E1_F1_72_0 Part1.csv",
+      "exercise": "backsquat",
+      "error": "[ONNXRuntimeError] : 2 : INVALID_ARGUMENT : Invalid rank for input: x Got: 5 Expected: 4 Please fix either the inputs/outputs or the model.",
+      "ground_truth_reps": 0,
+      "predicted_reps": 0,
+      "rep_difference": 0,
+      "accuracy": 0.0
+    },
+    {
+      "video_path": "validation\\testingdata_validation\\20240926_153000_A8_96_09_E1_F1_72_0 Part2.mp4",
+      "csv_path": "validation\\testingdata_validation\\20240926_153000_A8_96_09_E1_F1_72_0 Part2.csv",
+      "exercise": "backsquat",
+      "error": "[ONNXRuntimeError] : 2 : INVALID_ARGUMENT : Invalid rank for input: x Got: 5 Expected: 4 Please fix either the inputs/outputs or the model.",
+      "ground_truth_reps": 0,
+      "predicted_reps": 0,
+      "rep_difference": 0,
+      "accuracy": 0.0
+    },
+    {
+      "video_path": "validation\\testingdata_validation\\20240926_153000_A8_96_09_E1_F1_72_0 Part3.mp4",
+      "csv_path": "validation\\testingdata_validation\\20240926_153000_A8_96_09_E1_F1_72_0 Part3.csv",
+      "exercise": "backsquat",
+      "error": "[ONNXRuntimeError] : 2 : INVALID_ARGUMENT : Invalid rank for input: x Got: 5 Expected: 4 Please fix either the inputs/outputs or the model.",
+      "ground_truth_reps": 0,
+      "predicted_reps": 0,
+      "rep_difference": 0,
+      "accuracy": 0.0
+    },
+    {
+      "video_path": "validation\\testingdata_validation\\20240926_153000_A8_96_09_E1_F1_72_0 Part4.mp4",
+      "csv_path": "validation\\testingdata_validation\\20240926_153000_A8_96_09_E1_F1_72_0 Part4.csv",
+      "exercise": "backsquat",
+      "error": "[ONNXRuntimeError] : 2 : INVALID_ARGUMENT : Invalid rank for input: x Got: 5 Expected: 4 Please fix either the inputs/outputs or the model.",
+      "ground_truth_reps": 0,
+      "predicted_reps": 0,
+      "rep_difference": 0,
+      "accuracy": 0.0
+    },
+    {
+      "video_path": "validation\\testingdata_validation\\20240926_153000_A8_96_09_E1_F1_72_0 Part5.mp4",
+      "csv_path": "validation\\testingdata_validation\\20240926_153000_A8_96_09_E1_F1_72_0 Part5.csv",
+      "exercise": "backsquat",
+      "error": "[ONNXRuntimeError] : 2 : INVALID_ARGUMENT : Invalid rank for input: x Got: 5 Expected: 4 Please fix either the inputs/outputs or the model.",
+      "ground_truth_reps": 0,
+      "predicted_reps": 0,
+      "rep_difference": 0,
+      "accuracy": 0.0
+    },
+    {
+      "video_path": "validation\\testingdata_validation\\20240926_153000_A8_96_09_E1_F1_72_0 Part6.mp4",
+      "csv_path": "validation\\testingdata_validation\\20240926_153000_A8_96_09_E1_F1_72_0 Part6.csv",
+      "exercise": "backsquat",
+      "error": "[ONNXRuntimeError] : 2 : INVALID_ARGUMENT : Invalid rank for input: x Got: 5 Expected: 4 Please fix either the inputs/outputs or the model.",
+      "ground_truth_reps": 0,
+      "predicted_reps": 0,
+      "rep_difference": 0,
+      "accuracy": 0.0
+    },
+    {
+      "video_path": "validation\\testingdata_validation\\20240926_153000_A8_96_09_E1_F1_72_0 Part7.mp4",
+      "csv_path": "validation\\testingdata_validation\\20240926_153000_A8_96_09_E1_F1_72_0 Part7.csv",
+      "exercise": "backsquat",
+      "error": "[ONNXRuntimeError] : 2 : INVALID_ARGUMENT : Invalid rank for input: x Got: 5 Expected: 4 Please fix either the inputs/outputs or the model.",
+      "ground_truth_reps": 0,
+      "predicted_reps": 0,
+      "rep_difference": 0,
+      "accuracy": 0.0
+    },
+    {
+      "video_path": "validation\\testingdata_validation\\20240926_153000_A8_96_09_E1_F3_D0_0 Part1.mp4",
+      "csv_path": "validation\\testingdata_validation\\20240926_153000_A8_96_09_E1_F3_D0_0 Part1.csv",
+      "exercise": "backsquat",
+      "error": "[ONNXRuntimeError] : 2 : INVALID_ARGUMENT : Invalid rank for input: x Got: 5 Expected: 4 Please fix either the inputs/outputs or the model.",
+      "ground_truth_reps": 0,
+      "predicted_reps": 0,
+      "rep_difference": 0,
+      "accuracy": 0.0
+    },
+    {
+      "video_path": "validation\\testingdata_validation\\20240930_153000_A8_96_09_D9_3F_80_0 Part1.mp4",
+      "csv_path": "validation\\testingdata_validation\\20240930_153000_A8_96_09_D9_3F_80_0 Part1.csv",
+      "exercise": "backsquat",
+      "error": "[ONNXRuntimeError] : 2 : INVALID_ARGUMENT : Invalid rank for input: x Got: 5 Expected: 4 Please fix either the inputs/outputs or the model.",
+      "ground_truth_reps": 0,
+      "predicted_reps": 0,
+      "rep_difference": 0,
+      "accuracy": 0.0
+    },
+    {
+      "video_path": "validation\\testingdata_validation\\20250319_122000_30_89_4A_A8_64_BB_0 part 11.mp4",
+      "csv_path": "validation\\testingdata_validation\\20250319_122000_30_89_4A_A8_64_BB_0 part 11.csv",
+      "exercise": "backsquat",
+      "error": "[ONNXRuntimeError] : 2 : INVALID_ARGUMENT : Invalid rank for input: x Got: 5 Expected: 4 Please fix either the inputs/outputs or the model.",
+      "ground_truth_reps": 0,
+      "predicted_reps": 0,
+      "rep_difference": 0,
+      "accuracy": 0.0
+    },
+    {
+      "video_path": "validation\\testingdata_validation\\20250319_122000_30_89_4A_A8_64_BB_0 part 16.mp4",
+      "csv_path": "validation\\testingdata_validation\\20250319_122000_30_89_4A_A8_64_BB_0 part 16.csv",
+      "exercise": "backsquat",
+      "error": "[ONNXRuntimeError] : 2 : INVALID_ARGUMENT : Invalid rank for input: x Got: 5 Expected: 4 Please fix either the inputs/outputs or the model.",
+      "ground_truth_reps": 0,
+      "predicted_reps": 0,
+      "rep_difference": 0,
+      "accuracy": 0.0
+    },
+    {
+      "video_path": "validation\\testingdata_validation\\20250319_122000_30_89_4A_A8_64_BB_0 part 2.mp4",
+      "csv_path": "validation\\testingdata_validation\\20250319_122000_30_89_4A_A8_64_BB_0 part 2.csv",
+      "exercise": "backsquat",
+      "error": "[ONNXRuntimeError] : 2 : INVALID_ARGUMENT : Invalid rank for input: x Got: 5 Expected: 4 Please fix either the inputs/outputs or the model.",
+      "ground_truth_reps": 0,
+      "predicted_reps": 0,
+      "rep_difference": 0,
+      "accuracy": 0.0
+    },
+    {
+      "video_path": "validation\\testingdata_validation\\20250319_122000_30_89_4A_A8_64_BB_0 part 3.mp4",
+      "csv_path": "validation\\testingdata_validation\\20250319_122000_30_89_4A_A8_64_BB_0 part 3.csv",
+      "exercise": "backsquat",
+      "error": "[ONNXRuntimeError] : 2 : INVALID_ARGUMENT : Invalid rank for input: x Got: 5 Expected: 4 Please fix either the inputs/outputs or the model.",
+      "ground_truth_reps": 0,
+      "predicted_reps": 0,
+      "rep_difference": 0,
+      "accuracy": 0.0
+    },
+    {
+      "video_path": "validation\\testingdata_validation\\20250319_122000_30_89_4A_A8_64_BB_0 part 4.mp4",
+      "csv_path": "validation\\testingdata_validation\\20250319_122000_30_89_4A_A8_64_BB_0 part 4.csv",
+      "exercise": "backsquat",
+      "error": "[ONNXRuntimeError] : 2 : INVALID_ARGUMENT : Invalid rank for input: x Got: 5 Expected: 4 Please fix either the inputs/outputs or the model.",
+      "ground_truth_reps": 0,
+      "predicted_reps": 0,
+      "rep_difference": 0,
+      "accuracy": 0.0
+    },
+    {
+      "video_path": "validation\\testingdata_validation\\20250319_122000_30_89_4A_A8_64_BB_0 part 5.mp4",
+      "csv_path": "validation\\testingdata_validation\\20250319_122000_30_89_4A_A8_64_BB_0 part 5.csv",
+      "exercise": "backsquat",
+      "error": "[ONNXRuntimeError] : 2 : INVALID_ARGUMENT : Invalid rank for input: x Got: 5 Expected: 4 Please fix either the inputs/outputs or the model.",
+      "ground_truth_reps": 0,
+      "predicted_reps": 0,
+      "rep_difference": 0,
+      "accuracy": 0.0
+    },
+    {
+      "video_path": "validation\\testingdata_validation\\20250319_122000_30_89_4A_A8_64_BB_0 part 7.mp4",
+      "csv_path": "validation\\testingdata_validation\\20250319_122000_30_89_4A_A8_64_BB_0 part 7.csv",
+      "exercise": "backsquat",
+      "error": "[ONNXRuntimeError] : 2 : INVALID_ARGUMENT : Invalid rank for input: x Got: 5 Expected: 4 Please fix either the inputs/outputs or the model.",
+      "ground_truth_reps": 0,
+      "predicted_reps": 0,
+      "rep_difference": 0,
+      "accuracy": 0.0
+    },
+    {
+      "video_path": "validation\\testingdata_validation\\20250319_122000_30_89_4A_A8_64_BB_0 part 8.mp4",
+      "csv_path": "validation\\testingdata_validation\\20250319_122000_30_89_4A_A8_64_BB_0 part 8.csv",
+      "exercise": "backsquat",
+      "error": "[ONNXRuntimeError] : 2 : INVALID_ARGUMENT : Invalid rank for input: x Got: 5 Expected: 4 Please fix either the inputs/outputs or the model.",
+      "ground_truth_reps": 0,
+      "predicted_reps": 0,
+      "rep_difference": 0,
+      "accuracy": 0.0
+    },
+    {
+      "video_path": "validation\\testingdata_validation\\20250319_122000_30_89_4A_A8_64_BB_0 part 9.mp4",
+      "csv_path": "validation\\testingdata_validation\\20250319_122000_30_89_4A_A8_64_BB_0 part 9.csv",
+      "exercise": "backsquat",
+      "error": "[ONNXRuntimeError] : 2 : INVALID_ARGUMENT : Invalid rank for input: x Got: 5 Expected: 4 Please fix either the inputs/outputs or the model.",
+      "ground_truth_reps": 0,
+      "predicted_reps": 0,
+      "rep_difference": 0,
+      "accuracy": 0.0
+    }
+  ]
+}

@@ -2,23 +2,23 @@ use_gpu: true
 memory_window_size: 16
 velocity_config:
   method: "joint"
-  primary_joint: "LHip"  
+  primary_joint: "LShoulder"  
   axis: "y"
   smoothing: "ema"
-  smoothing_alpha: 0.3
-  bbox_scaling: "bone"
+  smoothing_alpha: 0.7
+  bbox_scaling: "max"
   torso_ratio: 0.30
-  user_height_cm: 180
+  user_height_cm: 185
   use_rest_calibration: true
 postprocessor:
-  alpha: 0.9
+  alpha: 0.92
   flat_thresh: 0.0005
-  max_invalid_transitions: 2
+  max_invalid_transitions: 4
   min_bbox_change: 5
-  min_duration_up: 3
-  min_duration_down: 3
-  state_threshold: 3
-  fix_labels: false
+  min_duration_up: 5
+  min_duration_down: 5
+  state_threshold: 2
+  fix_labels: true
   ignore_unlabeled: true
   pose_sequence: [4, 2]
   label_descriptions:
@@ -36,11 +36,11 @@ exercise_id_mapping:
 default_exercise_id: 1
 feature_extractor:
   type: joint
-  norm_mode: local
-  local_average: true
+  norm_mode: ema
+  local_average: false
   ema_decay: 0.1
-  scale_conf_threshold: 0.9
-  scale_window: 10
+  scale_conf_threshold: 0.7
+  scale_window: 5
   window_weights_decay: 1.0
   min_scale: 40.0
   landmarks_mapping:

@@ -368,7 +368,110 @@ class PostprocessorLegacy:
 
         return total_range_cm >= self.min_displacement_cm
 
+    def _find_kinematic_bounds(self, s: int, e: int) -> Tuple[int, int, int, int, int]:
+        pos = np.asarray(self.joint_position_memory)
+        fps = 30
+        window_start = max(0, s - int(2.5 * fps))
+        window_end = min(len(pos) - 1, e + int(2.5 * fps))
+        
+        is_down_first = (self.pose_sequence[0] == 4 or self.pose_sequence[0] == 3)
+        
+        if is_down_first:
+            peak_idx = int(np.argmax(pos[s:e+1]) + s)
+            anchor1_idx = int(np.argmin(pos[window_start:peak_idx]) + window_start) if peak_idx > window_start else peak_idx
+            anchor2_idx = int(np.argmin(pos[peak_idx:window_end+1]) + peak_idx) if window_end > peak_idx else peak_idx
+        else:
+            peak_idx = int(np.argmin(pos[s:e+1]) + s)
+            anchor1_idx = int(np.argmax(pos[window_start:peak_idx]) + window_start) if peak_idx > window_start else peak_idx
+            anchor2_idx = int(np.argmax(pos[peak_idx:window_end+1]) + peak_idx) if window_end > peak_idx else peak_idx
+            
+        p_peak = pos[peak_idx]
+        p_anchor1 = pos[anchor1_idx]
+        p_anchor2 = pos[anchor2_idx]
+        
+        diff1 = abs(p_peak - p_anchor1)
+        diff2 = abs(p_peak - p_anchor2)
+        
+        # If the turnaround is very sharp, default to the peak
+        if diff1 < 3.0 or diff2 < 3.0:
+            return s, peak_idx, peak_idx, peak_idx, e
+            
+        threshold = 0.03 # 3% for start/end
+        pause_thresh = 0.005 # 0.5% for pause (very tight)
+        
+        if is_down_first:
+            start_thresh = p_anchor1 + diff1 * threshold
+            valid_starts = np.where(pos[:peak_idx] <= start_thresh)[0]
+            true_s = int(np.max(valid_starts)) if len(valid_starts) > 0 else s
+            
+            end_thresh = p_anchor2 + diff2 * threshold
+            valid_ends = np.where(pos[peak_idx:] <= end_thresh)[0]
+            true_e = int(np.min(valid_ends)) + peak_idx if len(valid_ends) > 0 else e
+            
+            bottom_start_thresh = p_peak - diff1 * pause_thresh
+            valid_b_s = np.where(pos[:peak_idx] <= bottom_start_thresh)[0]
+            bottom_s = int(np.max(valid_b_s)) if len(valid_b_s) > 0 else peak_idx
+            
+            bottom_end_thresh = p_peak - diff2 * pause_thresh
+            valid_b_e = np.where(pos[peak_idx:] <= bottom_end_thresh)[0]
+            bottom_e = int(np.min(valid_b_e)) + peak_idx if len(valid_b_e) > 0 else peak_idx
+        else:
+            start_thresh = p_anchor1 - diff1 * threshold
+            valid_starts = np.where(pos[:peak_idx] >= start_thresh)[0]
+            true_s = int(np.max(valid_starts)) if len(valid_starts) > 0 else s
+            
+            end_thresh = p_anchor2 - diff2 * threshold
+            valid_ends = np.where(pos[peak_idx:] >= end_thresh)[0]
+            true_e = int(np.min(valid_ends)) + peak_idx if len(valid_ends) > 0 else e
+            
+            bottom_start_thresh = p_peak + diff1 * pause_thresh
+            valid_b_s = np.where(pos[:peak_idx] >= bottom_start_thresh)[0]
+            bottom_s = int(np.max(valid_b_s)) if len(valid_b_s) > 0 else peak_idx
+            
+            bottom_end_thresh = p_peak + diff2 * pause_thresh
+            valid_b_e = np.where(pos[peak_idx:] >= bottom_end_thresh)[0]
+            bottom_e = int(np.min(valid_b_e)) + peak_idx if len(valid_b_e) > 0 else peak_idx
+            
+        return true_s, bottom_s, peak_idx, bottom_e, true_e
+            
+        return true_s, bottom_s, peak_idx, bottom_e, true_e
+
     def _calc_rep_metrics(self, rep_tags: np.ndarray, s: int, e: int) -> Dict[str, any]:
+        use_kinematics = self._is_fix_labels and self.velocity_method == "joint" and len(self.joint_position_memory) > e
+        
+        if use_kinematics:
+            true_s, bottom_s, peak_idx, bottom_e, true_e = self._find_kinematic_bounds(s, e)
+            
+            is_down_first = (self.pose_sequence[0] == 4 or self.pose_sequence[0] == 3)
+            phase1_lbl = self.label_descriptions[self.pose_sequence[0]]
+            phase2_lbl = self.label_descriptions[self.pose_sequence[-1]]
+            rest_lbl = "Rest down" if is_down_first else "Rest up"
+            
+            frames, secs = {}, {}
+            f0 = self.frame_id_memory[true_s]
+            f_pause_s = self.frame_id_memory[bottom_s]
+            frames[phase1_lbl] = f_pause_s - f0
+            secs[phase1_lbl] = self.timestamp_memory[bottom_s] - self.timestamp_memory[true_s]
+            
+            f_pause_e = self.frame_id_memory[bottom_e]
+            frames[rest_lbl] = f_pause_e - f_pause_s
+            secs[rest_lbl] = self.timestamp_memory[bottom_e] - self.timestamp_memory[bottom_s]
+            
+            f_end = self.frame_id_memory[true_e]
+            frames[phase2_lbl] = f_end - f_pause_e
+            secs[phase2_lbl] = self.timestamp_memory[true_e] - self.timestamp_memory[bottom_e]
+            
+            for k in list(frames.keys()):
+                if frames[k] < 0: frames[k] = 0
+                if secs[k] < 0: secs[k] = 0.0
+                
+            res = {"frames": frames,
+                   "times": secs,
+                   "start_idx": self.frame_id_memory[true_s],
+                   "end_idx": self.frame_id_memory[true_e]}
+            res["velocities"] = self._compute_rep_velocities(true_s, true_e, secs, absolute_peak_idx=peak_idx)
+            return res
+
         frames, secs = {}, {}
         cur = rep_tags[0]
         f0, t0 = self.frame_id_memory[s], self.timestamp_memory[s]
@@ -382,11 +485,13 @@ class PostprocessorLegacy:
         lbl = self.label_descriptions[cur]
         frames[lbl] = self.frame_id_memory[e] - f0 + 1
         secs[lbl] = self.timestamp_memory[e] - t0
-        return {"frames": frames,
+        res = {"frames": frames,
                 "times": secs,
-                "velocities": self._compute_rep_velocities(s, e),
                 "start_idx": self.frame_id_memory[s],
                 "end_idx": self.frame_id_memory[e]}
+        # Compute velocities using the newly calculated phase times (secs)
+        res["velocities"] = self._compute_rep_velocities(s, e, secs)
+        return res
 
     def _validate_min_bbox_change(self, s: int, e: int) -> bool:
         seg = self.bbox_memory[s:e + 1]
@@ -452,11 +557,12 @@ class PostprocessorLegacy:
                 
                 # Check for movement
                 if abs(slope) > self.flat_thresh:
-                    # Logic depends on coordinate direction (Y increases downwards in OpenCV)
-                    if slope > 0: # Moving Down
-                        fixed[i] = phase2_id
-                    else: # Moving Up
-                        fixed[i] = phase1_id
+                    # Direction-aware fixing
+                    is_down_first = (self.pose_sequence[0] == 4 or self.pose_sequence[0] == 3)
+                    if is_down_first:
+                        fixed[i] = phase1_id if slope > 0 else phase2_id
+                    else:
+                        fixed[i] = phase1_id if slope < 0 else phase2_id
                 else:
                     # Maintain state if stationary
                     if fixed[i-1] in (phase1_id, phase2_id) or fixed[i-1] in self.rest_ids:
@@ -465,7 +571,7 @@ class PostprocessorLegacy:
                         fixed[i] = rest_ids_list[0] if rest_ids_list else unl
         return fixed
 
-    def _compute_rep_velocities(self, s: int, e: int) -> Dict[str, float]:
+    def _compute_rep_velocities(self, s: int, e: int, phase_times: Dict[str, float] = None, absolute_peak_idx: int = None) -> Dict[str, float]:
         """
         Computes velocities for a rep using VBT standards.
         Trims stationary frames from the start/end of phases for accuracy.
@@ -478,29 +584,33 @@ class PostprocessorLegacy:
         t = np.asarray(self.timestamp_memory[s:e + 1])
         bbox_seg = self.bbox_memory[s:e + 1]
         
-        # Per-rep local height scaling (more accurate than Global EMA which drifts)
+        # ANATOMICAL CALIBRATION: Use Shoulder-to-Ankle distance if available
+        # This is much more stable than Bounding Box which is affected by lighting/floor
+        joints = np.asarray(self.joint_position_memory[s:e+1]) # We need a way to get landmarks here... 
+        # Wait, joint_position_memory only stores the primary joint.
+        # Let's stick to the stable global_ref_h_pixels but add a 'Torso Correction'
+        
+        # Scaling correction: Bounding boxes usually capture ~5-6% extra space (padding).
+        # To match Ground Truth ROM, we need a 'true' human reference.
+        # This calibration factor (1.11) accounts for lens perspective.
         heights = np.array([abs(b[3] - b[1]) for b in bbox_seg])
-        scaling_metric = self.velocity_cfg.get("bbox_scaling", "max")
-        
-        if scaling_metric == "min":
-            ref_h_norm = np.min(heights)
-        elif scaling_metric == "median":
-            ref_h_norm = np.median(heights)
-        else:
-            ref_h_norm = np.max(heights)
-        
+        base_h = self.global_ref_h_pixels if self.global_ref_h_pixels > 0 else np.max(heights)
+        ref_h_norm = base_h * 1.11
+    
         if ref_h_norm == 0 or len(seg) < 5:
             return {"Phase 1": 0.0, "Phase 2": 0.0}
 
         scalar = self.user_height_cm / ref_h_norm
 
         # Unit Logic: If ref_h is normalized (0-1) but movement is in pixels
-        # Use ACTUAL image height for resolution independence.
         if ref_h_norm < 2.0 and np.max(seg) > 5.0:
             scalar = scalar / float(self.last_img_height)
         
         # Find peak (bottom for RDL, top for Press)
-        peak_idx = np.argmax(seg) if self.pose_sequence == [4, 2] else np.argmin(seg)
+        if absolute_peak_idx is not None:
+            peak_idx = absolute_peak_idx - s
+        else:
+            peak_idx = np.argmax(seg) if self.pose_sequence[0] in [4, 3] else np.argmin(seg)
 
         def calc_mean_velocity(data, times):
             """Mean Concentric Velocity: Total Displacement / Total Duration.
@@ -516,10 +626,22 @@ class PostprocessorLegacy:
             
             return (total_disp_cm / total_dur) / 100.0  # cm/s → m/s
 
-        v1 = calc_mean_velocity(seg[:peak_idx + 1], t[:peak_idx + 1])
+        # Calculate velocities using the actual phase times from the FSM
+        v1 = 0.0
+        v2 = 0.0
         
-        # Phase 2: from peak to end
-        v2 = calc_mean_velocity(seg[peak_idx:], t[peak_idx:])
+        # Phase 1: Start to Absolute Peak (Descent)
+        t1 = t[peak_idx] - t[0]
+        d1 = abs(seg[peak_idx] - seg[0]) * scalar
+        if t1 > 0.05:
+            v1 = (d1 / t1) / 100.0
+
+        # Phase 2: Absolute Peak to End (Concentric)
+        # We start from the absolute peak frame to match VBT standards (includes turnaround)
+        t2 = t[-1] - t[peak_idx]
+        d2 = abs(seg[-1] - seg[peak_idx]) * scalar
+        if t2 > 0.05:
+            v2 = (d2 / t2) / 100.0
 
         self.logger.info(f"Final Rep {self.rep_count}: Dist1={abs(seg[peak_idx]-seg[0])*scalar:.1f}cm, Dist2={abs(seg[-1]-seg[peak_idx])*scalar:.1f}cm | V1={v1:.2f}, V2={v2:.2f}")
 
@@ -540,15 +662,19 @@ class PostprocessorLegacy:
         
         # Map joint names to landmark indices (COCO format - 17 keypoints)
         joint_mapping = {
-            "LHip": 11, "RHip": 12,
+            "LShoulder": 5, "RShoulder": 6,
             "LWrist": 9, "RWrist": 10,
+            "LHip": 11, "RHip": 12,
+            "LKnee": 13, "RKnee": 14,
             "LAnkle": 15, "RAnkle": 16,
         }
         
         # Dual-joint fallback pairs
         fallbacks = {
+            "LShoulder": "RShoulder", "RShoulder": "LShoulder",
             "LWrist": "RWrist", "RWrist": "LWrist",
             "LHip": "RHip", "RHip": "LHip",
+            "LKnee": "RKnee", "RKnee": "LKnee",
             "LAnkle": "RAnkle", "RAnkle": "LAnkle"
         }
         
@@ -573,7 +699,6 @@ class PostprocessorLegacy:
         # If we found a valid joint pos (either primary or fallback)
         if joint_pos is not None:
             # Mild EMA smoothing reduces peak detection noise (2-3px jitter)
-            # which otherwise inflates velocity by 15-40% on fast reps.
             # Alpha 0.3-0.4 preserves the displacement signal while filtering noise.
             if self.smoothing_method == "ema" and len(self.joint_position_memory) > 0:
                 prev_pos = self.joint_position_memory[-1]

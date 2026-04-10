@@ -1,0 +1,12 @@
+window_size: 64
+memory_window_size: 64
+use_gpu: true
+
+postprocessor:
+  label_descriptions:
+    -1: "unknown"
+    0: "unlabelled"
+    1: "going down"
+    2: "rest down"
+    3: "going up"
+    4: "rest up"

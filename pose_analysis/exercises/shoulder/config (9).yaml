@@ -1,0 +1,265 @@
+data_loaders:
+  batch_size: 512
+  data_path: /home/ubuntu/gora/SmartPoseEdge/cleanTrainData/
+  feature_extractors:
+    test:
+      center_by:
+      - LHip
+      - RHip
+      ema_decay: 0.1
+      landmarks_mapping:
+        Neck:
+        - LShoulder
+        - RShoulder
+      landmarks_names:
+      - Nose
+      - LEye
+      - REye
+      - LEar
+      - REar
+      - LShoulder
+      - RShoulder
+      - LElbow
+      - RElbow
+      - LWrist
+      - RWrist
+      - LHip
+      - RHip
+      - LKnee
+      - RKnee
+      - LAnkle
+      - RAnkle
+      local_average: false
+      min_scale: 40.0
+      norm_mode: ema
+      scale_by:
+      - - LShoulder
+        - RShoulder
+      scale_conf_threshold: 0.5
+      scale_window: 5
+      target_landmarks_names:
+      - Nose
+      - Neck
+      - RShoulder
+      - RElbow
+      - RWrist
+      - LShoulder
+      - LElbow
+      - LWrist
+      - RHip
+      - RKnee
+      - RAnkle
+      - LHip
+      - LKnee
+      - LAnkle
+      - REye
+      - LEye
+      - REar
+      - LEar
+      type: joint
+      window_weights_decay: 1.0
+    train:
+      center_by:
+      - LHip
+      - RHip
+      ema_decay: 0.1
+      landmarks_mapping:
+        Neck:
+        - LShoulder
+        - RShoulder
+      landmarks_names:
+      - Nose
+      - LEye
+      - REye
+      - LEar
+      - REar
+      - LShoulder
+      - RShoulder
+      - LElbow
+      - RElbow
+      - LWrist
+      - RWrist
+      - LHip
+      - RHip
+      - LKnee
+      - RKnee
+      - LAnkle
+      - RAnkle
+      local_average: false
+      min_scale: 40.0
+      norm_mode: ema
+      scale_by:
+      - - LShoulder
+        - RShoulder
+      scale_conf_threshold: 0.5
+      scale_window: 5
+      target_landmarks_names:
+      - Nose
+      - Neck
+      - RShoulder
+      - RElbow
+      - RWrist
+      - LShoulder
+      - LElbow
+      - LWrist
+      - RHip
+      - RKnee
+      - RAnkle
+      - LHip
+      - LKnee
+      - LAnkle
+      - REye
+      - LEye
+      - REar
+      - LEar
+      type: joint
+      window_weights_decay: 1.0
+    val:
+      center_by:
+      - LHip
+      - RHip
+      ema_decay: 0.1
+      landmarks_mapping:
+        Neck:
+        - LShoulder
+        - RShoulder
+      landmarks_names:
+      - Nose
+      - LEye
+      - REye
+      - LEar
+      - REar
+      - LShoulder
+      - RShoulder
+      - LElbow
+      - RElbow
+      - LWrist
+      - RWrist
+      - LHip
+      - RHip
+      - LKnee
+      - RKnee
+      - LAnkle
+      - RAnkle
+      local_average: false
+      min_scale: 40.0
+      norm_mode: ema
+      scale_by:
+      - - LShoulder
+        - RShoulder
+      scale_conf_threshold: 0.5
+      scale_window: 5
+      target_landmarks_names:
+      - Nose
+      - Neck
+      - RShoulder
+      - RElbow
+      - RWrist
+      - LShoulder
+      - LElbow
+      - LWrist
+      - RHip
+      - RKnee
+      - RAnkle
+      - LHip
+      - LKnee
+      - LAnkle
+      - REye
+      - LEye
+      - REar
+      - LEar
+      type: joint
+      window_weights_decay: 1.0
+  label_strategy: all
+  movements_per_phase:
+    test:
+    - military_press_c
+    train:
+    - military_press_c
+    val:
+    - military_press_c
+  sources_per_phase:
+    test:
+    - phronetic
+    train:
+    - phronetic
+    val:
+    - phronetic
+  start_idx_per_phase:
+    test: 0
+    train: 0
+    val: 0
+  stride: 1
+  subset_size: null
+  types_per_phase:
+    test:
+    - system
+    train:
+    - system
+    val:
+    - system
+  window_size: 16
+device: cuda
+epochs: 200
+experiment_name: military_press_April8
+full_experiment_name: 2026-04-07_21-39-39_military_press_April8
+label_mapping:
+  -1: Unknown
+  0: Unlabelled
+  1: Rest Up
+  2: Going Up
+  3: Going Down
+  4: Rest Down
+lr_scheduler:
+  T_0: 50
+  T_mult: 2
+  eta_min: 1.0e-06
+  type: cosine
+model:
+  agg_after_mid: false
+  agg_per_movement: false
+  agg_with_conv: true
+  calc_loss_for_all_stages: true
+  middle_layers_sizes: null
+  mstcn_cfg:
+    dim: 128
+    num_classes: 5
+    num_f_maps: 64
+    num_layers: 5
+    num_stages: 2
+  state_dict_path: null
+  stgcn_cfg:
+    dropout: 0.1
+    edge_importance_weighting: true
+    graph_cfg:
+      layout: openpose
+      strategy: spatial
+    in_channels: 3
+    layers_sizes:
+    - 64
+    - 64
+    - 128
+    - 128
+    temporal_kernel_size: 9
+  temporal_attention_cfg: null
+  type: stgcn_mstcn
+  use_movement_embedding: false
+optimizer:
+  lr: 0.0007
+  type: adamw
+  weight_decay: 0.05
+output_aggregator:
+  idxs_to_use:
+  - 8
+  type: mean
+output_base_path: /home/ubuntu/gora/SmartPoseEdge/outputs
+output_path: /home/ubuntu/gora/SmartPoseEdge/outputs/2026-04-07_21-39-39_military_press_April8
+tensorboard_base_path: /home/ubuntu/gora/SmartPoseEdge/tensorboard
+tensorboard_path: /home/ubuntu/gora/SmartPoseEdge/tensorboard/2026-04-07_21-39-39_military_press_April8
+wandb:
+  enabled: true
+  entity: null
+  notes: null
+  project: gym_exercise
+  run_name: military_press_April8
+  tags: null

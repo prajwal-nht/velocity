@@ -366,8 +366,8 @@ def test_pose_analysis_flow(model_type="squat", exercise_name: str = "squat" , s
 
 if __name__ == "__main__":
     test_pose_analysis_flow(
-        model_type="deadlift1",         # Exercise folder name
-        exercise_name="deadlift1", # Specific exercise variant
+        model_type="squat",         # Exercise folder name
+        exercise_name="squat", # Specific exercise variant
         save_output=True,           # Save annotated video
         show=False,                 # Set True to see live preview
         debug=True                  # Print detailed logs
