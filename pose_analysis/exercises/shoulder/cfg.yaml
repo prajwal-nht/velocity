@@ -9,6 +9,7 @@ velocity_config:
   bbox_scaling: "median"   
   torso_ratio: 0.30
   user_height_cm: 180
+  calibration_factor: 1.18
   use_rest_calibration: true
 postprocessor:
   alpha: 0.95

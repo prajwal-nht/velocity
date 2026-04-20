@@ -5,6 +5,7 @@ import numpy as np
 from utils.logging_utils import get_logger
 from utils.profiler import Profiler
 import logging
+from scipy.signal import savgol_filter
 
 @dataclass
 class Rep:
@@ -12,6 +13,8 @@ class Rep:
     n_frames: Dict[str, int]
     times: Dict[str, float]
     velocities: Dict[str, float]
+    rom_cm: Optional[float] = 0.0
+    rom_in: Optional[float] = 0.0
 
 class PostprocessorLegacy:
     def __init__(self, full_cfg: Dict[str, Any], movement: str, user_height: int = 0, logger: Optional[logging.Logger] = None):
@@ -41,6 +44,12 @@ class PostprocessorLegacy:
         self.velocity_axis = self.velocity_cfg.get("axis", "y")
         self.smoothing_method = self.velocity_cfg.get("smoothing", "ema")
         self.smoothing_alpha = self.velocity_cfg.get("smoothing_alpha", 0.3)
+        self.calib_factor = self.velocity_cfg.get("calibration_factor", 1.0)
+        self.use_rest_calibration = self.velocity_cfg.get("use_rest_calibration", False)
+        
+        # Savitzky-Golay parameters
+        self.savgol_window = self.velocity_cfg.get("savgol_window_size", 7)
+        self.savgol_polyorder = self.velocity_cfg.get("savgol_polyorder", 2)
 
         self.label_descriptions: Dict[int, str] = {
                                                       int(k): v for k, v in
@@ -100,6 +109,35 @@ class PostprocessorLegacy:
             self.frame_id_memory.append(fid)
             self.debug_memory.append([tag, com])
             self.bbox_memory.append(bbox)
+
+            # --- STABLE SKELETON CALIBRATION: Only update reference height when standing (Rest Up) ---
+            rest_up_id = self.revert_label_descriptions.get("Rest up", 1)
+            if self.use_rest_calibration and tag == rest_up_id and landmarks is not None:
+                # Use Shoulder-to-Ankle distance as a stable biometric reference
+                # This is much more accurate than Bounding Box which includes noisy floor pixels.
+                try:
+                    l_sh, r_sh = landmarks[5, 1], landmarks[6, 1]
+                    l_an, r_an = landmarks[15, 1], landmarks[16, 1]
+                    l_sh_c, r_sh_c = landmarks[5, 2], landmarks[6, 2]
+                    l_an_c, r_an_c = landmarks[15, 2], landmarks[16, 2]
+
+                    # Only calibrate if joints are visible
+                    if (l_sh_c > 0.5 or r_sh_c > 0.5) and (l_an_c > 0.5 or r_an_c > 0.5):
+                        avg_sh = (l_sh + r_sh) / 2 if (l_sh_c > 0.5 and r_sh_c > 0.5) else (l_sh if l_sh_c > 0.5 else r_sh)
+                        avg_an = (l_an + r_an) / 2 if (l_an_c > 0.5 and r_an_c > 0.5) else (l_an if l_an_c > 0.5 else r_an)
+                        skeleton_h = abs(avg_an - avg_sh)
+                        
+                        if skeleton_h > 100: # Sanity check for minimum pixel height
+                            # Shoulder-to-Ankle is approx 78% of total height in standing stance
+                            virtual_h = skeleton_h / 0.78
+                            
+                            if self.global_ref_h_pixels == 0:
+                                self.global_ref_h_pixels = virtual_h
+                            else:
+                                alpha_calib = 0.05
+                                self.global_ref_h_pixels = (1 - alpha_calib) * self.global_ref_h_pixels + alpha_calib * virtual_h
+                except:
+                    pass
 
             if len(self.tag_memory_history) < self.state_threshold:
                 return self.reps
@@ -210,7 +248,9 @@ class PostprocessorLegacy:
                 boundaries=self.rep_boundaries[idx],
                 n_frames=rep["frames"],
                 times=rep["times"],
-                velocities=rep["velocities"]
+                velocities=rep["velocities"],
+                rom_cm=rep.get("rom_cm", 0.0),
+                rom_in=rep.get("rom_in", 0.0)
             ))
             self.rep_count += 1
 
@@ -339,19 +379,21 @@ class PostprocessorLegacy:
         scaling_metric = self.velocity_cfg.get("bbox_scaling", "max")
         
         # Update Global Scaling Reference Height (EMA)
-        curr_h = abs(bbox_seg[-1][3] - bbox_seg[-1][1])
-        if curr_h > 0:
-            if self.global_ref_h_pixels == 0:
-                self.global_ref_h_pixels = curr_h
-            else:
-                alpha_calib = 0.05
-                self.global_ref_h_pixels = (1 - alpha_calib) * self.global_ref_h_pixels + alpha_calib * curr_h
+        # ONLY if not using rest-based calibration (which happens in run())
+        if not self.use_rest_calibration:
+            curr_h = abs(bbox_seg[-1][3] - bbox_seg[-1][1])
+            if curr_h > 0:
+                if self.global_ref_h_pixels == 0:
+                    self.global_ref_h_pixels = curr_h
+                else:
+                    alpha_calib = 0.05
+                    self.global_ref_h_pixels = (1 - alpha_calib) * self.global_ref_h_pixels + alpha_calib * curr_h
 
         # Standard Scaling Logic (Global-Safe)
         ref_h = self.global_ref_h_pixels
         if ref_h <= 0: return False
 
-        scalar = self.user_height_cm / ref_h
+        scalar = self.user_height_cm / (ref_h * self.calib_factor)
         range_px = abs(np.max(seg) - np.min(seg))
         
         # Unit Safeguard: Use actual image height for resolution independence
@@ -396,8 +438,8 @@ class PostprocessorLegacy:
         if diff1 < 3.0 or diff2 < 3.0:
             return s, peak_idx, peak_idx, peak_idx, e
             
-        threshold = 0.03 # 3% for start/end
-        pause_thresh = 0.005 # 0.5% for pause (very tight)
+        threshold = 0.01 # 1% for start/end (Loosened from 3%)
+        pause_thresh = 0.002 # 0.2% for pause (Loosened from 0.5%)
         
         if is_down_first:
             start_thresh = p_anchor1 + diff1 * threshold
@@ -470,6 +512,8 @@ class PostprocessorLegacy:
                    "start_idx": self.frame_id_memory[true_s],
                    "end_idx": self.frame_id_memory[true_e]}
             res["velocities"] = self._compute_rep_velocities(true_s, true_e, secs, absolute_peak_idx=peak_idx)
+            res["rom_cm"] = res["velocities"].get("rom_cm", 0.0)
+            res["rom_in"] = res["rom_cm"] / 2.54
             return res
 
         frames, secs = {}, {}
@@ -491,6 +535,8 @@ class PostprocessorLegacy:
                 "end_idx": self.frame_id_memory[e]}
         # Compute velocities using the newly calculated phase times (secs)
         res["velocities"] = self._compute_rep_velocities(s, e, secs)
+        res["rom_cm"] = res["velocities"].get("rom_cm", 0.0)
+        res["rom_in"] = res["rom_cm"] / 2.54
         return res
 
     def _validate_min_bbox_change(self, s: int, e: int) -> bool:
@@ -595,12 +641,19 @@ class PostprocessorLegacy:
         # This calibration factor (1.11) accounts for lens perspective.
         heights = np.array([abs(b[3] - b[1]) for b in bbox_seg])
         base_h = self.global_ref_h_pixels if self.global_ref_h_pixels > 0 else np.max(heights)
-        ref_h_norm = base_h * 1.11
+        ref_h_norm = base_h * self.calib_factor
     
         if ref_h_norm == 0 or len(seg) < 5:
             return {"Phase 1": 0.0, "Phase 2": 0.0}
 
         scalar = self.user_height_cm / ref_h_norm
+
+        if self.smoothing_method == "savgol" and len(seg) >= self.savgol_window:
+            try:
+                seg = savgol_filter(seg, self.savgol_window, self.savgol_polyorder)
+                self.logger.debug(f"Applied Savitzky-Golay smoothing (win={self.savgol_window}, poly={self.savgol_polyorder})")
+            except Exception as e:
+                self.logger.warning(f"Savgol filter failed: {e}. Falling back to raw data.")
 
         # Unit Logic: If ref_h is normalized (0-1) but movement is in pixels
         if ref_h_norm < 2.0 and np.max(seg) > 5.0:
@@ -643,9 +696,9 @@ class PostprocessorLegacy:
         if t2 > 0.05:
             v2 = (d2 / t2) / 100.0
 
-        self.logger.info(f"Final Rep {self.rep_count}: Dist1={abs(seg[peak_idx]-seg[0])*scalar:.1f}cm, Dist2={abs(seg[-1]-seg[peak_idx])*scalar:.1f}cm | V1={v1:.2f}, V2={v2:.2f}")
+        self.logger.info(f"Final Rep {self.rep_count}: Dist1={d1:.1f}cm, Dist2={d2:.1f}cm | V1={v1:.2f}, V2={v2:.2f}")
 
-        return {"Phase 1": v1, "Phase 2": v2}
+        return {"Phase 1": v1, "Phase 2": v2, "rom_cm": d2, "rom_cm_descent": d1}
 
     def _smooth(self, arr: np.ndarray) -> np.ndarray:
         out = np.empty_like(arr)

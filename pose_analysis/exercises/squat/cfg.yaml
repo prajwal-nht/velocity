@@ -9,11 +9,17 @@ velocity_config:
   bbox_scaling: "max"
   torso_ratio: 0.30
   user_height_cm: 185
+  calibration_factor: 1.11 
   use_rest_calibration: true
 postprocessor:
   alpha: 0.92
   flat_thresh: 0.0005
   max_invalid_transitions: 4
+  phases:
+    - name: "rest_down"
+      id: 2
+      min_phase_duration: 2
+      max_phase_duration: 300
   min_bbox_change: 5
   min_duration_up: 5
   min_duration_down: 5

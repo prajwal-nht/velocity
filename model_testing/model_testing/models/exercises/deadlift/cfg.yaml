@@ -1,0 +1,13 @@
+window_size: 16
+memory_window_size: 64
+use_gpu: true
+
+postprocessor:
+  label_descriptions:
+    -1: "Unknown"
+    0: "Unlabelled"
+    1: "Rest Up"
+    2: "Going Up"
+    3: "Positioning"
+    4: "Going Down"
+    5: "Rest Down"

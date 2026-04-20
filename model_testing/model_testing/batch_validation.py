@@ -19,6 +19,22 @@ Predicted CSVs are saved to predictions/ by default.
 """
 
 import argparse
+import os
+import sys
+
+# --- CUDA Fix for Windows Python 3.8+ ---
+if os.name == 'nt':
+    DLL_PATHS = [
+        r"C:\Program Files\NVIDIA\CUDNN\v9.20\bin\12.9\x64",
+        r"C:\Program Files\NVIDIA GPU Computing Toolkit\CUDA\v12.4\bin",
+        r"C:\Program Files\NVIDIA GPU Computing Toolkit\CUDA\v12.2\bin",
+        r"C:\Program Files\NVIDIA GPU Computing Toolkit\CUDA\v12.1\bin",
+        r"C:\Program Files\NVIDIA GPU Computing Toolkit\CUDA\v12.6\bin",
+    ]
+    for p in DLL_PATHS:
+        if os.path.exists(p):
+            os.add_dll_directory(p)
+
 import csv
 import time
 from collections import deque
